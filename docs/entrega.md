@@ -16,7 +16,7 @@ En la demo, los agentes de Ana, Luis y Sofi organizan una cena barata:
 4. **Contraoferta** sin revelar el límite de Ana.
 5. **Verifica la reserva** y el notario deja la **bitácora** en una línea.
 
-El precio final varía: la Repetición cierra en $270 y una corrida en vivo cerró en $280. Todo el dinero es simulado.
+El precio final varía: la Repetición cierra en $280 y las corridas en vivo han cerrado entre $270 y $280. Todo el dinero es simulado.
 
 ## Por qué es de uso personal
 
