@@ -39,4 +39,18 @@ describe("ApprovalGate", () => {
     expect(gate.resolve("a1", true)).toBe(false);
     expect(await answer).toBe(false);
   });
+
+  test("close: si el espectador se fue, lo pendiente y lo que venga cuenta como no", async () => {
+    const bus = new Bus();
+    const gate = createApprovalGate(bus, { timeoutMs: 60_000 });
+    const pending = gate.request({ id: "a1", actor: "ana", question: "¿Acepto?" });
+    gate.close();
+    expect(await pending).toBe(false);
+    expect(await gate.request({ id: "a2", actor: "ana", question: "¿Acepto?" })).toBe(false);
+    expect(bus.events().filter((e) => e.kind === "approval_resolved").map((e) => e.data)).toEqual([
+      { id: "a1", approved: false, byTimeout: true },
+      { id: "a2", approved: false, byTimeout: true },
+    ]);
+  });
 });
+

@@ -4,11 +4,14 @@ import type { AgentId } from "./protocol";
 export interface ApprovalGate {
   request(q: { id: string; actor: AgentId; question: string; amountPerPerson?: number }): Promise<boolean>;
   resolve(id: string, approved: boolean): boolean;
+  /** Nobody is left to answer: settle what is pending, and anything asked later, as "no". */
+  close(): void;
 }
 
 /** Asks the human; silence counts as "no" after timeoutMs. `policy` answers by itself (tests, replay). */
 export function createApprovalGate(bus: Bus, opts: { timeoutMs: number; policy?: (id: string) => boolean | undefined }): ApprovalGate {
   const pending = new Map<string, (approved: boolean, byTimeout: boolean) => void>();
+  let closed = false;
 
   return {
     request(q) {
@@ -22,6 +25,7 @@ export function createApprovalGate(bus: Bus, opts: { timeoutMs: number; policy?:
           resolve(approved);
         }
         pending.set(q.id, settle);
+        if (closed) return settle(false, true);
         const auto = opts.policy?.(q.id);
         if (auto !== undefined) settle(auto, false);
       });
@@ -30,6 +34,10 @@ export function createApprovalGate(bus: Bus, opts: { timeoutMs: number; policy?:
       const settle = pending.get(id);
       settle?.(approved, false);
       return settle !== undefined;
+    },
+    close() {
+      closed = true;
+      for (const settle of [...pending.values()]) settle(false, true);
     },
   };
 }

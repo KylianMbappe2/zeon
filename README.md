@@ -46,7 +46,7 @@ Sin credenciales, la corrida en vivo funciona igual. Cada agente cae a su respal
 pnpm dev
 ```
 
-Abre <http://localhost:3000>, elige un modo y pulsa **Iniciar**.
+Abre <http://127.0.0.1:3000>, elige un modo y pulsa **Iniciar**.
 
 - **En vivo:** corre los agentes. Cuando la embajada de Ana pregunte, respondes tú. Si no respondes en 120 s, cuenta como "no". Solo puede haber una corrida a la vez.
 - **Repetición:** reproduce `recordings/demo.json`. No necesita red, llaves ni Docker.

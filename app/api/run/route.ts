@@ -5,7 +5,7 @@ import { Bus, pace, replay, type BusEvent } from "@/src/core/bus";
 import { getSql } from "@/src/db/client";
 import { saveRun } from "@/src/db/runs";
 import { endRun, tryStartRun } from "@/src/run-lock";
-import { buildLiveDeps } from "@/src/scenario/build-live";
+import { buildLiveDeps, currentApprovals } from "@/src/scenario/build-live";
 import { runTacos } from "@/src/scenario/tacos";
 
 const encoder = new TextEncoder();
@@ -31,9 +31,9 @@ async function replayRun() {
 function liveRun() {
   if (!tryStartRun()) return new Response("Ya hay una corrida en curso", { status: 409 });
   const bus = new Bus();
+  let open = true;
   const stream = new ReadableStream({
     start(controller) {
-      let open = true;
       bus.subscribe((e) => {
         if (!open) return;
         try {
@@ -55,6 +55,10 @@ function liveRun() {
           endRun();
           if (open) controller.close();
         });
+    },
+    cancel() {
+      open = false;
+      currentApprovals()?.close(); // single-run lock makes this our gate; the viewer left (reload, closed tab): free the run lock in seconds, not after the 120 s timeout
     },
   });
   return new Response(stream, { headers: HEADERS });
