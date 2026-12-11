@@ -50,7 +50,7 @@ describe("runTacos on LangGraph", () => {
   test("runTacos is driven by a compiled LangGraph graph", async () => {
     const compile = vi.spyOn(StateGraph.prototype, "compile");
     await runTacos(setup(true).deps);
-    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compile).toHaveBeenCalledTimes(7); // the dinner graph + two per embassy (receive, decide)
   });
 
   test("a taquería that never confirms a reservation rejects with the same error", async () => {
