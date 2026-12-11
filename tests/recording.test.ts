@@ -8,5 +8,10 @@ test("recordings/demo.json es una corrida completa reproducible", () => {
   expect(events.at(-1)?.kind).toBe("done");
   expect(events.filter((e) => e.kind === "approval_requested")).toHaveLength(1);
   expect(events.filter((e) => e.kind === "blocked")).toHaveLength(2);
-  expect(reduceEvents(events).summary).toContain("$280");
+  const state = reduceEvents(events);
+  const agreed = state.negotiation.agreed;
+  expect(typeof agreed).toBe("number");
+  expect(state.summary).toContain(`$${agreed}`);
+  expect(events.filter((e) => e.kind === "thinking").length).toBeGreaterThanOrEqual(3);
+  expect(events.some((e) => e.kind === "home_agent" && (e.data as { usedFallback?: boolean }).usedFallback)).toBe(false);
 });

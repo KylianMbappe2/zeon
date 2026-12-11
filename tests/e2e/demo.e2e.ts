@@ -1,8 +1,13 @@
 import { test } from "@e2e-dev/web";
+import { readFileSync } from "node:fs";
 import { expect } from "e2e";
+import type { BusEvent } from "../../src/core/bus";
+import { reduceEvents } from "../../src/view/view-state";
+
+const agreed = reduceEvents(JSON.parse(readFileSync("recordings/demo.json", "utf8")) as BusEvent[]).negotiation.agreed;
 
 // E2E-01: the recorded run plays back offline with every beat of the demo on screen.
-test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout: 90_000 }, async ({ app, screen }) => {
+test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout: 120_000 }, async ({ app, screen }) => {
   await app.open("/");
   await screen.getByRole("radio", "Repetición").check();
   await screen.getByRole("button", "Iniciar").tap();
@@ -14,8 +19,8 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
   await expect(screen.getByRole("button", "Sí, acepto $350")).toBeDisabled();
 
   const notary = screen.getByRole("region", "📜 Bitácora del notario");
-  await expect(notary).toContainText("$280", { timeout: 40_000 });
-  await expect(notary).toContainText("verificado");
+  await expect(notary).toContainText(`$${agreed}`, { timeout: 40_000 });
+  await expect(notary).toContainText(/verificad[oa]/i);
 
   await expect(screen.getByText("Bloqueado en la puerta", { exact: false })).toHaveCount(2);
   await expect(screen.getByText("no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
