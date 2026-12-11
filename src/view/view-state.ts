@@ -88,7 +88,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "thinking": {
         const text = String(d.text ?? "").replace(/\s*\n\s*/g, " ").trim();
-        push({ actor: e.actor, tone: "thought", icon: "💭", from: e.actor, title: `${s.agents[e.actor]?.owner ?? e.actor} piensa`, detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
+        push({ actor: e.actor, tone: "thought", icon: "💭", from: e.actor, title: `El agente de ${s.agents[e.actor]?.owner ?? e.actor} piensa`, detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
         break;
       }
       case "message": {

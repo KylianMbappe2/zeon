@@ -19,7 +19,7 @@ export async function summarize(
   }
   const { slot, place, pricePerPerson, verified, blocked } = facts;
   return {
-    text: `${dayTime(slot)}, ${place}, $${pricePerPerson} por persona, reservado${verified ? " y verificado" : ""}. Bloqueé ${blocked} intento(s).`,
+    text: `${dayTime(slot)}, ${place}, $${pricePerPerson} por persona, reservado${verified ? " y verificado" : ""}. Bloqueé ${blocked} ${blocked === 1 ? "intento" : "intentos"}.`,
     usedFallback: true,
   };
 }

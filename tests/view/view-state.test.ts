@@ -91,7 +91,7 @@ describe("reduceEvents", () => {
 describe("pensamientos y mesa de negociación", () => {
   test("un thinking crea fila thought y la tarjeta queda pensando", () => {
     const s = reduceEvents([roster, ev("thinking", "ana", { text: "Sopeso el precio" })]);
-    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "💭", title: "Ana piensa", detail: "Sopeso el precio" });
+    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "💭", title: "El agente de Ana piensa", detail: "Sopeso el precio" });
     expect(s.agents.ana.status).toBe("thinking");
   });
 

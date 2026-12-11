@@ -5,7 +5,7 @@ export function SummaryPanel({ summary, blocked }: { summary: string; blocked: n
         📜 Bitácora del notario
       </h3>
       <p className="mt-4 text-xl leading-snug">{summary}</p>
-      <p className="mt-5 border-t border-line pt-3 font-mono text-xs text-ink-2">🛂 {blocked} intento(s) bloqueado(s) en la puerta.</p>
+      <p className="mt-5 border-t border-line pt-3 font-mono text-xs text-ink-2">🛂 {blocked} {blocked === 1 ? "intento bloqueado" : "intentos bloqueados"} en la puerta.</p>
     </section>
   );
 }

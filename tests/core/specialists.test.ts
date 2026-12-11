@@ -55,7 +55,7 @@ describe("notario", () => {
   test("respaldo con plantilla", async () => {
     const r = await summarize(facts, broken);
     expect(r.usedFallback).toBe(true);
-    expect(r.text).toBe("Viernes 8pm, Tacos El Güero, $280 por persona, reservado y verificado. Bloqueé 2 intento(s).");
+    expect(r.text).toBe("Viernes 8pm, Tacos El Güero, $280 por persona, reservado y verificado. Bloqueé 2 intentos.");
   });
 
   test("un resumen del modelo sin el precio real se descarta", async () => {
