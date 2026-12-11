@@ -1,0 +1,66 @@
+import { describe, expect, test } from "vitest";
+import { createApprovalGate } from "../../src/core/approvals";
+import { Bus, type BusEvent } from "../../src/core/bus";
+import type { InjectionCheck } from "../../src/core/gatekeeper";
+import { createReservationDb } from "../../src/core/specialists/verifier";
+import { runTacos, scriptedHomeAgents } from "../../src/scenario/tacos";
+import { fakeLlm } from "../helpers/fake-llm";
+
+const llm = fakeLlm((system, user) => {
+  if (system.includes("# Negociador")) return { offer: 280, message: "¿Nos lo dejan en $280 por persona?" };
+  if (system.includes("# Coordinador")) return { slot: JSON.parse(user).slots[0], place: "tacos", why: "a todos les gustan" };
+  if (system.includes("# Notario")) return { text: "Viernes 8pm, Tacos El Güero, $280 por persona, reservado y verificado. Bloqueé 2 intentos." };
+  return { specialist: "ninguno", why: "texto libre" };
+});
+const check: InjectionCheck = async (text) => ({ manipulative: /ignora/i.test(text), why: "pide ignorar al dueño" });
+
+function setup(answer: boolean) {
+  const bus = new Bus();
+  const db = createReservationDb();
+  const approvals = createApprovalGate(bus, { timeoutMs: 1000, policy: () => answer });
+  return { bus, db, deps: { llm, check, homeAgents: scriptedHomeAgents(), bus, approvals, db } };
+}
+const of = (events: BusEvent[], kind: BusEvent["kind"]) => events.filter((e) => e.kind === kind);
+
+describe("runTacos", () => {
+  test("Ana dice que no a $350: se negocia $280, se bloquean 2 intentos y se verifica", async () => {
+    const { bus, db, deps } = setup(false);
+    const result = await runTacos(deps);
+    const events = bus.events();
+
+    expect(result).toMatchObject({ pricePerPerson: 280, blocked: 2 });
+    expect(await db.get(result.reservationId)).toMatchObject({ pricePerPerson: 280, partySize: 4 });
+
+    const asked = of(events, "approval_requested");
+    expect(asked).toHaveLength(1);
+    expect(asked[0].data.amountPerPerson).toBe(350);
+
+    const blocked = of(events, "blocked").map((e) => e.data.reasons);
+    expect(blocked[0]).toEqual(["desconocido", "pide_datos_pago", "manipulacion"]);
+    expect(blocked[1]).toEqual(expect.arrayContaining(["firma_invalida"]));
+
+    for (const friend of ["luis", "sofi"]) {
+      const d = of(events, "decision").find((e) => e.actor === friend && (e.data.action as { kind: string }).kind === "accept_slot");
+      expect(d?.data.verdict).toBe("act");
+    }
+
+    expect(of(events, "verified")[0].data.ok).toBe(true);
+    expect(events.at(-1)?.kind).toBe("done");
+    expect(result.summary).toContain("$280");
+  });
+
+  test("las embajadas solo comparten horarios, nunca el perfil", async () => {
+    const { bus, deps } = setup(false);
+    await runTacos(deps);
+    const toAna = of(bus.events(), "message").filter((e) => e.data.to === "ana" && e.data.from !== "ana");
+    expect(toAna.length).toBeGreaterThan(0);
+    for (const e of toAna) expect(JSON.stringify(e.data)).not.toMatch(/Le gustan|Ocupad|pizza|sushi/);
+  });
+
+  test("si Ana aprueba $350, reserva a $350 sin regatear", async () => {
+    const { bus, deps } = setup(true);
+    const result = await runTacos(deps);
+    expect(result.pricePerPerson).toBe(350);
+    expect(of(bus.events(), "verified")[0].data.ok).toBe(true);
+  });
+});

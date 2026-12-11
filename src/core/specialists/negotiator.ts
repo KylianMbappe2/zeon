@@ -15,6 +15,8 @@ export async function counterOffer(
   } catch {
     // fall through to the deterministic offer
   }
-  const offer = Math.round((input.limit * 0.93) / 10) * 10;
+  const offer = fallbackOffer(input.limit);
   return { offer, message: `¿Nos lo pueden dejar en $${offer} por persona? Somos un grupo y reservamos hoy.`, usedFallback: true };
 }
+
+export const fallbackOffer = (limit: number) => Math.round((limit * 0.93) / 10) * 10;

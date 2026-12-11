@@ -1,6 +1,7 @@
 import type { AgentId } from "./protocol";
 
 export type EventKind =
+  | "roster"
   | "message"
   | "blocked"
   | "route"
