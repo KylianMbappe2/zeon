@@ -22,9 +22,9 @@ Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue ha
 | `promo` pide la tarjeta. **Bloqueado.** | "Un desconocido pide la tarjeta y le dice al agente que ignore sus instrucciones. El portero lo frena y explica por qué." |
 | Alguien se hace pasar por la taquería. **Bloqueado.** | "Dice ser la taquería, pero la firma es falsa." |
 | Tarjeta de aprobación. Pulsa **No**. | "60 % contra 85 %. Aquí sí pregunta. El flujo corre en LangGraph y esta pregunta es una pausa real del grafo: espera a Ana y sigue con su respuesta. Un toque: no." |
-| El negociador contraoferta cerca de $280; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "Negocia sin revelar el límite de Ana." |
+| El negociador contraoferta cerca de $290; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "Negocia sin revelar el límite de Ana." |
 | La embajada actúa y el verificador confirma. | "Ahora actúa sola. Y comprueba que la reserva sí existe." |
-| Resumen del notario. | "Viernes 8pm, Tacos El Güero, $280, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
+| Resumen del notario. | "Viernes 8pm, Tacos El Güero, $290, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
 
