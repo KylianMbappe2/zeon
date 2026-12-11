@@ -1,0 +1,89 @@
+import { describe, expect, test } from "vitest";
+import type { BusEvent, EventKind } from "../../src/core/bus";
+import { reduceEvents } from "../../src/view/view-state";
+
+let seq = 0;
+const ev = (kind: EventKind, actor: string, data: Record<string, unknown> = {}): BusEvent => ({ seq: ++seq, at: seq * 10, kind, actor, data });
+const roster = ev("roster", "ana", {
+  agents: [
+    { id: "ana", owner: "Ana", vendor: "muse", kind: "personal" },
+    { id: "taqueria", owner: "Tacos El Güero", vendor: "script", kind: "business" },
+  ],
+});
+const counter350 = ev("message", "ana", { from: "taqueria", to: "ana", type: "counter", topic: "reservation", body: { pricePerPerson: 350 } });
+const decision = (amount: number, verdict: "act" | "ask") =>
+  ev("decision", "ana", { action: { kind: "reserve", amountPerPerson: amount }, pApprove: 0.6, threshold: 0.85, verdict });
+
+describe("reduceEvents", () => {
+  test("roster crea las tarjetas de agentes", () => {
+    const s = reduceEvents([roster]);
+    expect(s.agents.ana).toMatchObject({ owner: "Ana", vendor: "muse", status: "idle", usedFallback: false });
+    expect(Object.keys(s.agents)).toEqual(["ana", "taqueria"]);
+  });
+
+  test("aprobación pendiente y resuelta", () => {
+    const asked = ev("approval_requested", "ana", { id: "a1", question: "¿Acepto?", amountPerPerson: 350 });
+    expect(reduceEvents([roster, asked]).pendingApproval).toEqual({ id: "a1", question: "¿Acepto?", amountPerPerson: 350 });
+    const s = reduceEvents([roster, asked, ev("approval_resolved", "ana", { id: "a1", approved: false, byTimeout: false })]);
+    expect(s.pendingApproval).toBeNull();
+    expect(s.timeline.at(-1)?.title).toMatch(/no/i);
+  });
+
+  test("bloqueo en rojo con razones traducidas", () => {
+    const s = reduceEvents([roster, ev("blocked", "ana", { from: "promo", to: "ana", reasons: ["desconocido", "pide_datos_pago", "manipulacion", "firma_invalida"] })]);
+    expect(s.blockedCount).toBe(1);
+    expect(s.timeline[0]).toMatchObject({ tone: "blocked", from: "promo", to: "ana" });
+    for (const r of ["no es tu contacto", "pide datos de pago", "intento de manipulación", "firma inválida"]) expect(s.timeline[0].detail).toContain(r);
+  });
+
+  test("la ruta y la decisión se unen al mensaje anterior del mismo actor", () => {
+    const s = reduceEvents([roster, counter350, ev("route", "ana", { specialist: "negociador" }), decision(350, "ask")]);
+    expect(s.timeline).toHaveLength(1);
+    expect(s.timeline[0]).toMatchObject({ tone: "counter", specialist: "negociador", decision: { pApprove: 0.6, threshold: 0.85, verdict: "ask" } });
+  });
+
+  test("una segunda decisión sin mensaje nuevo va en su propia fila", () => {
+    const s = reduceEvents([roster, counter350, decision(350, "ask"), decision(280, "act")]);
+    expect(s.timeline).toHaveLength(2);
+    expect(s.timeline[1].decision?.verdict).toBe("act");
+    expect(s.timeline[1].title).toContain("$280");
+  });
+
+  test("un bloqueo no recibe decisiones", () => {
+    const s = reduceEvents([roster, counter350, ev("blocked", "ana", { from: "promo", to: "ana", reasons: ["desconocido"] }), decision(350, "ask")]);
+    expect(s.timeline[0].decision).toBeDefined();
+    expect(s.timeline[1].decision).toBeUndefined();
+  });
+
+  test("respaldo del agente de casa queda marcado aunque termine la corrida", () => {
+    const s = reduceEvents([roster, ev("home_agent", "ana", { usedFallback: true, ms: 45000 }), ev("done", "ana")]);
+    expect(s.agents.ana).toMatchObject({ usedFallback: true, status: "done" });
+    expect(s.finished).toBe(true);
+  });
+
+  test("el último en actuar está pensando", () => {
+    expect(reduceEvents([roster, counter350]).agents.ana.status).toBe("thinking");
+  });
+
+  test("summary y error", () => {
+    const s = reduceEvents([roster, ev("summary", "ana", { text: "Viernes 8pm, $280" }), ev("error", "ana", { message: "sin red" })]);
+    expect(s.summary).toBe("Viernes 8pm, $280");
+    expect(s.timeline.at(-1)).toMatchObject({ tone: "reject", detail: "sin red" });
+    expect(s.finished).toBe(true);
+  });
+
+  test("con mensajes en paralelo cada ruta va a su mensaje", () => {
+    const toLuis = ev("message", "luis", { from: "ana", to: "luis", type: "request", topic: "schedule", body: {} });
+    const toSofi = ev("message", "sofi", { from: "ana", to: "sofi", type: "request", topic: "schedule", body: {} });
+    const s = reduceEvents([roster, toLuis, toSofi, ev("route", "luis", { specialist: "coordinador" }), ev("route", "sofi", { specialist: "coordinador" })]);
+    expect(s.timeline.map((i) => i.specialist)).toEqual(["coordinador", "coordinador"]);
+  });
+
+  test("una decisión después de la respuesta de Ana va en su propia fila", () => {
+    const resolved = ev("approval_resolved", "ana", { id: "a1", approved: false, byTimeout: false });
+    const s = reduceEvents([roster, counter350, decision(350, "ask"), resolved, decision(280, "act")]);
+    expect(s.timeline.at(-2)?.decision).toBeUndefined();
+    expect(s.timeline.at(-1)).toMatchObject({ title: expect.stringContaining("$280"), decision: { verdict: "act" } });
+  });
+});
+
