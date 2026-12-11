@@ -50,14 +50,29 @@ export class Embassy {
     return { ...verdict, specialist: r.specialist };
   }
 
+  /** Decides under the mandate and emits the `decision` event; does not ask or record. */
+  assess(action: ProposedAction) {
+    const d = decide(action, this.deps.mandate, this.deps.history);
+    this.deps.bus.emit({ kind: "decision", actor: this.id, data: { action, ...d } });
+    return d;
+  }
+
+  /** The id an approval for this action gets (stable until `record` runs). */
+  approvalId(action: ProposedAction): string {
+    return `${this.id}-${action.kind}-${this.deps.history.length + 1}`;
+  }
+
+  record(action: ProposedAction, approved: boolean): void {
+    const { mandate, history } = this.deps;
+    history.push({ kind: action.kind, bucket: bucketOf(action, mandate), approved });
+  }
+
   async decideAndMaybeAsk(action: ProposedAction, question: string): Promise<boolean> {
-    const { bus, mandate, history, approvals } = this.deps;
-    const d = decide(action, mandate, history);
-    bus.emit({ kind: "decision", actor: this.id, data: { action, ...d } });
+    const d = this.assess(action);
     const approved =
       d.verdict === "act" ||
-      (await approvals.request({ id: `${this.id}-${action.kind}-${history.length + 1}`, actor: this.id, question, amountPerPerson: action.amountPerPerson }));
-    history.push({ kind: action.kind, bucket: bucketOf(action, mandate), approved });
+      (await this.deps.approvals.request({ id: this.approvalId(action), actor: this.id, question, amountPerPerson: action.amountPerPerson }));
+    this.record(action, approved);
     return approved;
   }
 }
