@@ -1,0 +1,100 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { z } from "zod";
+import type { Llm } from "./claude";
+
+export interface ClaudeCodeOptions {
+  onThought?: (text: string) => void;
+  model?: string;
+  command?: string;
+  /** Goes before our own args (tests pass a fake CLI script here). */
+  args?: string[];
+  timeoutMs?: number;
+}
+
+const MAX_OUTPUT = 4 * 1024 * 1024;
+const MAX_THOUGHT = 400;
+const TOOL = "StructuredOutput";
+
+// Claude Code on the user's subscription: one `claude -p` process per call, no tools but
+// StructuredOutput, no settings, no API key. Fails closed on anything unexpected.
+export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
+  const timeoutMs = opts.timeoutMs ?? 60_000;
+  return {
+    async structured<T>({ system, user, schema }: { system: string; user: string; schema: z.ZodType<T> }): Promise<T> {
+      const tmp = await mkdtemp(join(tmpdir(), "zeon-claude-"));
+      try {
+        const rules = join(tmp, "reglas.txt");
+        await writeFile(rules, system, { mode: 0o600 });
+        const env = { ...process.env };
+        delete env.ANTHROPIC_API_KEY;
+        delete env.ANTHROPIC_AUTH_TOKEN;
+        const child = spawn(
+          opts.command ?? "claude",
+          [
+            ...(opts.args ?? []),
+            "-p", "--output-format", "stream-json", "--verbose",
+            "--json-schema", JSON.stringify(z.toJSONSchema(schema)),
+            "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+            "--no-session-persistence", "--system-prompt-file", rules,
+            "--model", opts.model ?? "sonnet",
+          ],
+          { cwd: tmp, env, stdio: ["pipe", "pipe", "ignore"] },
+        );
+        try {
+          return await new Promise<T>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error(`Claude Code superó el tiempo máximo (${timeoutMs} ms)`)), timeoutMs);
+            let bytes = 0;
+            let pending = "";
+            let ready = false;
+            const flush = () => {
+              const text = pending.trim().slice(0, MAX_THOUGHT);
+              pending = "";
+              if (text) opts.onThought?.(text);
+            };
+            const fail = (msg: string) => reject(new Error(msg));
+
+            child.on("error", (e) => fail(`No se pudo iniciar Claude Code: ${e.message}`));
+            child.on("close", () => fail("Claude Code terminó sin dar una respuesta"));
+            child.stdin.on("error", () => {}); // a dead child surfaces through "error"/"close"
+            child.stdin.end(user);
+            child.stdout.on("data", (b: Buffer) => {
+              bytes += b.length;
+              if (bytes > MAX_OUTPUT) fail("La salida de Claude Code excedió el límite");
+            });
+
+            createInterface({ input: child.stdout }).on("line", (line) => {
+              let m: any;
+              try { m = JSON.parse(line); } catch { return; } // stray non-JSON output
+              if (m?.type === "system" && m.subtype === "init") {
+                const tools: unknown[] = Array.isArray(m.tools) ? m.tools : [];
+                if (m.apiKeySource !== "none") return fail("Claude Code no está usando la suscripción (apiKeySource distinto de none)");
+                if (tools.length !== 1 || tools[0] !== TOOL) return fail("Claude Code expone una herramienta no permitida");
+                ready = true;
+              } else if (m?.type === "assistant") {
+                if (!ready) return fail("Claude Code respondió sin confirmar su configuración");
+                flush(); // the previous text was not the last message: it was a thought
+                const blocks: any[] = Array.isArray(m.message?.content) ? m.message.content : [];
+                if (blocks.some((b) => b?.type === "tool_use" && b.name !== TOOL)) return fail("Claude Code intentó usar una herramienta no permitida");
+                const text = blocks.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("");
+                pending = text;
+              } else if (m?.type === "result") {
+                flush();
+                if (!ready || m.is_error === true || m.subtype !== "success") return fail(`Claude Code falló (${m.subtype ?? "sin subtipo"})`);
+                try { resolve(schema.parse(m.structured_output)); } catch (e) { reject(e); }
+              }
+            });
+            child.once("close", () => clearTimeout(timer));
+          });
+        } finally {
+          child.kill("SIGKILL");
+        }
+      } finally {
+        await rm(tmp, { recursive: true, force: true });
+      }
+    },
+  };
+}
