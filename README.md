@@ -79,14 +79,15 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 6. La **decisión** compara la probabilidad de que digas que sí con un umbral. Si la supera, actúa; si no, pregunta.
 7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
 8. Pagar o compartir datos de pago **siempre** pregunta.
-9. Un **bus de eventos** lleva todo a la pantalla por SSE.
-10. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
+9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`). La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
+10. Un **bus de eventos** lleva todo a la pantalla por SSE.
+11. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
 
 | Carpeta | Contenido |
 |---|---|
 | `src/core/` | Portero, generalista, especialistas, decisión y bus |
 | `src/adapters/` | Agentes de casa: Claude, Hermes, Muse y guionado |
-| `src/scenario/` | El guion "tacos" y la taquería |
+| `src/scenario/` | El guion "tacos" (grafo de LangGraph) y la taquería |
 | `src/db/` | Postgres |
 | `app/` | La pantalla y la API |
 | `data/` | Perfiles y límites de cada persona |
