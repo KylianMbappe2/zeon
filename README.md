@@ -1,1 +1,109 @@
-# zeon
+# Zeon · Embajada
+
+Las empresas ya tienen barreras para protegerse de los agentes. Las personas no. Embajada es la barrera neutral que te protege y negocia por ti, uses el agente que uses. Se pone delante de tu agente, revisa todo lo que entra, negocia por ti y solo te molesta cuando hace falta. La demo muestra a cinco agentes organizando una cena entre amigos, con restaurante y un intento de estafa. Todo el dinero es simulado.
+
+## Cómo correrlo
+
+### Requisitos
+
+- Node 22
+- pnpm
+- Docker
+
+### Instalación
+
+```bash
+pnpm i
+pnpm db:up   # Postgres 17 en Docker; el esquema está en db/init.sql
+```
+
+Crea `.env.local`:
+
+```bash
+DATABASE_URL=postgres://zeon:zeon@localhost:5432/zeon
+```
+
+### Credenciales (opcionales)
+
+**Claude.** Usa la primera opción:
+
+1. `ant auth login`
+2. O agrega `ANTHROPIC_API_KEY=...` a `.env.local`.
+
+**Muse.** Una cuenta por persona:
+
+```bash
+mkdir -p ~/.config/zeon
+MUSE_AUTH_PATH=~/.config/zeon/muse-ana.json muse login
+MUSE_AUTH_PATH=~/.config/zeon/muse-luis.json muse login
+```
+
+Sin credenciales, la corrida en vivo funciona igual. Cada agente cae a su respaldo determinista. Postgres sí hace falta.
+
+### Arrancar
+
+```bash
+pnpm dev
+```
+
+Abre <http://localhost:3000>, elige un modo y pulsa **Iniciar**.
+
+- **En vivo:** corre los agentes. Cuando la embajada de Ana pregunte, respondes tú. Si no respondes en 120 s, cuenta como "no". Solo puede haber una corrida a la vez.
+- **Repetición:** reproduce `recordings/demo.json`. No necesita red, llaves ni Docker.
+
+### Pruebas y consola
+
+```bash
+pnpm test      # sin Docker
+pnpm test:db   # con Docker
+pnpm test:e2e  # navegador, modo repetición; e2e pide Node ≥ 22.22.3 o 24
+pnpm tsx --env-file=.env.local scripts/run-console.ts   # demo por consola, con Docker
+```
+
+En la consola, Ana responde "no" automáticamente.
+
+## Arquitectura
+
+```
+Agente de casa (Muse / Claude)  ⇄  Embajada de su dueño  ⇄  otras embajadas y negocios
+```
+
+1. Cada persona tiene un **agente de casa** y una **Embajada**. La Embajada firma lo que envía (ed25519) y comparte solo horarios libres.
+2. El **portero** revisa lo que entra: firma, contacto, datos de pago y manipulación.
+3. El **generalista** enruta por tipo de mensaje; usa el modelo solo si eso no basta. Si no hay especialista, no improvisa.
+4. Los **especialistas** hacen el trabajo: coordinador, negociador, verificador y notario.
+5. Las salidas del modelo se validan y tienen un respaldo determinista. Si el portero no puede revisar un texto, lo bloquea.
+6. La **decisión** compara la probabilidad de que digas que sí con un umbral. Si la supera, actúa; si no, pregunta.
+7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
+8. Pagar o compartir datos de pago **siempre** pregunta.
+9. Un **bus de eventos** lleva todo a la pantalla por SSE.
+10. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
+
+| Carpeta | Contenido |
+|---|---|
+| `src/core/` | Portero, generalista, especialistas, decisión y bus |
+| `src/adapters/` | Agentes de casa: Muse, Claude y guionado |
+| `src/scenario/` | El guion "tacos" y la taquería |
+| `src/db/` | Postgres |
+| `app/` | La pantalla y la API |
+| `data/` | Perfiles y límites de cada persona |
+
+## Especialistas como skills portables
+
+Las instrucciones de los especialistas son [Agent Skills](https://agentskills.io): un `SKILL.md` por carpeta.
+
+| Skill | Qué hace |
+|---|---|
+| `skills/portero` | Detecta intentos de manipulación |
+| `skills/generalista` | Elige qué especialista atiende un mensaje |
+| `skills/coordinador` | Encuentra horario y lugar para el grupo |
+| `skills/negociador` | Contraoferta sin revelar tu límite |
+| `skills/notario` | Resume lo que pasó en una línea |
+
+El mismo formato sirve en Claude, Muse o Hermes. El verificador no tiene skill: es código determinista.
+
+## Más
+
+- [La idea](docs/idea.md)
+- [Guion del pitch](docs/pitch.md)
+- [Diseño](docs/superpowers/specs/2026-12-10-embajada-design.md)
