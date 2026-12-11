@@ -47,6 +47,7 @@ export function Timeline({ items, agents }: { items: TimelineItem[]; agents: Rec
           </div>
           <p className="mt-1 text-base">
             {it.tone === "blocked" && <span className="mr-2 inline-block -rotate-2 rounded-sm border-2 border-stamp px-1.5 text-xs font-bold tracking-widest text-stamp">DENEGADO</span>}
+            {it.tone === "blocked" && " "}
             {it.title}
           </p>
           {it.detail && <p className={`mt-0.5 text-sm ${it.tone === "blocked" ? "font-medium text-stamp" : "text-ink-2"}`}>{it.detail}</p>}

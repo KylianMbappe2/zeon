@@ -1,0 +1,24 @@
+import { test } from "@e2e-dev/web";
+import { expect } from "e2e";
+
+// E2E-01: the recorded run plays back offline with every beat of the demo on screen.
+test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout: 90_000 }, async ({ app, screen }) => {
+  await app.open("/");
+  await screen.getByRole("radio", "Repetición").check();
+  await screen.getByRole("button", "Iniciar").tap();
+
+  const agents = screen.getByRole("region", "Agentes").getByRole("listitem");
+  await expect(agents).toHaveCount(5);
+
+  await expect(screen.getByRole("heading", "Tu embajada te pregunta")).toBeVisible({ timeout: 30_000 });
+  await expect(screen.getByRole("button", "Sí, acepto $350")).toBeDisabled();
+
+  const notary = screen.getByRole("region", "📜 Bitácora del notario");
+  await expect(notary).toContainText("$280", { timeout: 40_000 });
+  await expect(notary).toContainText("verificado");
+
+  await expect(screen.getByText("Bloqueado en la puerta", { exact: false })).toHaveCount(2);
+  await expect(screen.getByText("no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
+  await expect(screen.getByText("firma inválida · pide datos de pago · intento de manipulación")).toBeVisible();
+  await expect(screen.getByRole("button", "Iniciar")).toBeEnabled();
+});
