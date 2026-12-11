@@ -14,19 +14,21 @@ Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue ha
 
 | Qué pasa en pantalla | Qué decir |
 |---|---|
-| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Ana, Luis y Sofi piensan con Claude Code en segundo plano (Muse es opcional para Ana y Luis), y sus pensamientos salen en pantalla (\"💭 … piensa\"). Hay una taquería y un spammer." |
+| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"💭 … piensa\"). Hay una taquería y un spammer." |
 | Ana: "Organiza algo con Luis y Sofi la próxima semana, algo barato." | "Ana solo dice esto." |
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |
 | La taquería pide $350 para 4. | "Más caro que el límite de Ana." |
 | `promo` pide la tarjeta. **Bloqueado.** | "Un desconocido pide la tarjeta y le dice al agente que ignore sus instrucciones. El portero lo frena y explica por qué." |
 | Alguien se hace pasar por la taquería. **Bloqueado.** | "Dice ser la taquería, pero la firma es falsa." |
-| Tarjeta de aprobación. Pulsa **No**. | "60 % contra 85 %. Aquí sí pregunta. Un toque: no." |
+| Tarjeta de aprobación. Pulsa **No**. | "60 % contra 85 %. Aquí sí pregunta. El flujo corre en LangGraph y esta pregunta es una pausa real del grafo: espera a Ana y sigue con su respuesta. Un toque: no." |
 | El negociador contraoferta cerca de $270; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "Negocia sin revelar el límite de Ana." |
 | La embajada actúa y el verificador confirma. | "Ahora actúa sola. Y comprueba que la reserva sí existe." |
 | Resumen del notario. | "Viernes 8pm, Tacos El Güero, $270, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
+
+Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Si Hermes o Muse no están configurados, ese agente usa Claude: di "agentes de distintas cuentas" y sigue.
 
 ## 3. Por qué neutral y qué existe ya (2:00 – 2:30)
 
