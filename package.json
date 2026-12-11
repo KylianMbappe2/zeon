@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run --exclude \"tests/db/**\"",
+    "test": "vitest run --exclude \"tests/db/**\" --exclude \".claude/**\"",
     "test:db": "vitest run tests/db",
     "test:e2e": "e2e run",
     "db:up": "docker compose up -d --wait"

@@ -32,10 +32,11 @@ const museAuthPath = (p: Person) => join(homedir(), ".config/zeon", `muse-${p}.j
 
 export function buildLiveDeps(
   bus: Bus,
-  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean; hermesConfig?: () => { provider: string; model: string } | undefined } = {},
+  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean; hermesConfig?: () => { provider: string; model: string } | undefined; hermesFactory?: typeof createHermesAgent } = {},
 ): TacosDeps {
   const factory = opts.llmFactory ?? ((onThought) => createClaudeCodeLlm({ onThought }));
   const museAuthExists = opts.museAuthExists ?? ((p: Person) => existsSync(museAuthPath(p)));
+  const hermesFactory = opts.hermesFactory ?? createHermesAgent;
   const hermesConfig =
     opts.hermesConfig ??
     (() => {
@@ -77,7 +78,7 @@ export function buildLiveDeps(
   // The tunnel: Ana on Claude, Luis on Hermes, Sofi on Muse; each falls back to Claude when not configured.
   const home = (p: Person): HomeAgent => {
     const hermes = p === "luis" ? hermesConfig() : undefined;
-    if (hermes) return withProfile(createHermesAgent({ id: p, ...hermes }), p);
+    if (hermes) return withProfile(hermesFactory({ id: p, timeoutMs: 40_000, ...hermes }), p);
     if (p === "sofi" && museAuthExists(p)) return withProfile(createMuseAgent({ id: p, authPath: museAuthPath(p), preset: "empty" }), p);
     return createClaudeHomeAgent({ id: p, profile: profile(p), llm: llmFor(p) });
   };

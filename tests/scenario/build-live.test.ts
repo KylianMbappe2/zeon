@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { createHermesAgent } from "../../src/adapters/hermes";
 import { Bus } from "../../src/core/bus";
 import type { Llm } from "../../src/llm/claude";
 import { buildLiveDeps } from "../../src/scenario/build-live";
@@ -72,5 +73,11 @@ describe("buildLiveDeps", () => {
     expect(vendors(setup(() => false, () => ({ provider: "p", model: "m" })).deps)).toEqual(["claude", "hermes", "claude"]);
     expect(vendors(setup((p) => p === "sofi", () => ({ provider: "p", model: "m" })).deps)).toEqual(["claude", "hermes", "muse"]);
     expect(vendors(setup(() => true).deps)).toEqual(["claude", "claude", "muse"]);
+  });
+
+  it("creates luis's hermes agent with a timeout below the 45s fallback", () => {
+    const hermesFactory = vi.fn(createHermesAgent);
+    buildLiveDeps(new Bus(), { museAuthExists: () => false, hermesConfig: () => ({ provider: "p", model: "m" }), hermesFactory, llmFactory: () => ({ structured: async () => ({}) as never }) });
+    expect(hermesFactory.mock.calls[0][0].timeoutMs).toBeLessThan(45_000);
   });
 });
