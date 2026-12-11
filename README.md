@@ -27,12 +27,18 @@ DATABASE_URL=postgres://zeon:zeon@localhost:5432/zeon
 
 **Claude Code.** Instala `claude` e inicia sesión con tu propia cuenta o suscripción. Zeon lo ejecuta en segundo plano, sin herramientas, y se niega a correr si eso cobrara una llave de API. Es para tu propia demo en tu máquina: un producto para otras personas necesita una llave de API.
 
-**Muse (opcional, para Ana y Luis).** Una cuenta por persona:
+**Hermes (opcional, para Luis).** Ejecuta `hermes model` tú mismo y elige un proveedor de tu propia suscripción. Luego define en `.env.local`:
+
+```bash
+ZEON_HERMES_PROVIDER=...
+ZEON_HERMES_MODEL=...
+```
+
+**Muse (opcional, para Sofi).**
 
 ```bash
 mkdir -p ~/.config/zeon
-MUSE_AUTH_PATH=~/.config/zeon/muse-ana.json muse login
-MUSE_AUTH_PATH=~/.config/zeon/muse-luis.json muse login
+MUSE_AUTH_PATH=~/.config/zeon/muse-sofi.json muse login
 ```
 
 Sin credenciales, la corrida en vivo funciona igual. Cada agente cae a su respaldo determinista. Postgres sí hace falta.
@@ -62,7 +68,7 @@ En la consola, Ana responde "no" automáticamente.
 ## Arquitectura
 
 ```
-Agente de casa (Muse / Claude)  ⇄  Embajada de su dueño  ⇄  otras embajadas y negocios
+Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras embajadas y negocios
 ```
 
 1. Cada persona tiene un **agente de casa** y una **Embajada**. La Embajada firma lo que envía (ed25519) y comparte solo horarios libres.
@@ -79,7 +85,7 @@ Agente de casa (Muse / Claude)  ⇄  Embajada de su dueño  ⇄  otras embajadas
 | Carpeta | Contenido |
 |---|---|
 | `src/core/` | Portero, generalista, especialistas, decisión y bus |
-| `src/adapters/` | Agentes de casa: Muse, Claude y guionado |
+| `src/adapters/` | Agentes de casa: Claude, Hermes, Muse y guionado |
 | `src/scenario/` | El guion "tacos" y la taquería |
 | `src/db/` | Postgres |
 | `app/` | La pantalla y la API |

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { createClaudeHomeAgent } from "../adapters/claude-home";
 import { createScriptedAgent, withFallback, type HomeAgent } from "../adapters/home-agent";
+import { createHermesAgent } from "../adapters/hermes";
 import { createMuseAgent } from "../adapters/muse";
 import { createApprovalGate, type ApprovalGate } from "../core/approvals";
 import type { Bus } from "../core/bus";
@@ -31,10 +32,16 @@ const museAuthPath = (p: Person) => join(homedir(), ".config/zeon", `muse-${p}.j
 
 export function buildLiveDeps(
   bus: Bus,
-  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean } = {},
+  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean; hermesConfig?: () => { provider: string; model: string } | undefined } = {},
 ): TacosDeps {
   const factory = opts.llmFactory ?? ((onThought) => createClaudeCodeLlm({ onThought }));
   const museAuthExists = opts.museAuthExists ?? ((p: Person) => existsSync(museAuthPath(p)));
+  const hermesConfig =
+    opts.hermesConfig ??
+    (() => {
+      const { ZEON_HERMES_PROVIDER: provider, ZEON_HERMES_MODEL: model } = process.env;
+      return provider && model ? { provider, model } : undefined;
+    });
   const runtimes = new Map<Person, Llm>();
   const llmFor = (p: Person): Llm => {
     let llm = runtimes.get(p);
@@ -61,16 +68,19 @@ export function buildLiveDeps(
     withFallback(real, createScriptedAgent({ id: p, vendor: "script", reply: scriptedReply(p) }), 45_000, (info) =>
       bus.emit({ kind: "home_agent", actor: p, data: { vendor: real.vendor, ...info } }),
     );
-  const muse = (p: Person): HomeAgent => {
-    const agent = createMuseAgent({ id: p, authPath: museAuthPath(p), preset: "empty" });
-    return { ...agent, ask: (prompt) => agent.ask(`${profile(p)}\n\n${prompt}`) }; // Muse only knows its owner through this profile
-  };
+  // Hermes and Muse only know their owner through this profile.
+  const withProfile = (agent: HomeAgent, p: Person): HomeAgent => ({ ...agent, ask: (prompt) => agent.ask(`${profile(p)}\n\n${prompt}`) });
 
   const approvals = createApprovalGate(bus, { timeoutMs: 120_000 });
   globalThis.__zeonApprovals = approvals;
 
-  const home = (p: Person): HomeAgent =>
-    p !== "sofi" && museAuthExists(p) ? muse(p) : createClaudeHomeAgent({ id: p, profile: profile(p), llm: llmFor(p) });
+  // The tunnel: Ana on Claude, Luis on Hermes, Sofi on Muse; each falls back to Claude when not configured.
+  const home = (p: Person): HomeAgent => {
+    const hermes = p === "luis" ? hermesConfig() : undefined;
+    if (hermes) return withProfile(createHermesAgent({ id: p, ...hermes }), p);
+    if (p === "sofi" && museAuthExists(p)) return withProfile(createMuseAgent({ id: p, authPath: museAuthPath(p), preset: "empty" }), p);
+    return createClaudeHomeAgent({ id: p, profile: profile(p), llm: llmFor(p) });
+  };
 
   return {
     llm,

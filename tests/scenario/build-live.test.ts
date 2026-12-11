@@ -9,13 +9,14 @@ process.env.DATABASE_URL ??= "postgres://zeon:zeon@localhost:5432/zeon"; // post
 
 const THINK = "Antes de responder, escribe una sola frase breve en español con lo que estás pensando. Luego entrega tu respuesta con la herramienta de salida estructurada.";
 
-function setup(museAuthExists: (p: Person) => boolean = () => false) {
+function setup(museAuthExists: (p: Person) => boolean = () => false, hermesConfig: () => { provider: string; model: string } | undefined = () => undefined) {
   const bus = new Bus();
   const events = bus.events.bind(bus);
   const systems: string[] = [];
   let n = 0;
   const deps = buildLiveDeps(bus, {
     museAuthExists,
+    hermesConfig,
     llmFactory: (onThought) => {
       n++;
       return {
@@ -65,10 +66,11 @@ describe("buildLiveDeps", () => {
     expect(built).toBe(3);
   });
 
-  it("picks muse only when auth exists", () => {
-    const off = setup(() => false).deps.homeAgents;
-    expect([off.ana.vendor, off.luis.vendor, off.sofi.vendor]).toEqual(["claude", "claude", "claude"]);
-    const on = setup(() => true).deps.homeAgents;
-    expect([on.ana.vendor, on.luis.vendor, on.sofi.vendor]).toEqual(["muse", "muse", "claude"]);
+  it("picks hermes for luis only when configured, muse for sofi only when auth exists", () => {
+    const vendors = (d: ReturnType<typeof setup>["deps"]) => [d.homeAgents.ana.vendor, d.homeAgents.luis.vendor, d.homeAgents.sofi.vendor];
+    expect(vendors(setup().deps)).toEqual(["claude", "claude", "claude"]);
+    expect(vendors(setup(() => false, () => ({ provider: "p", model: "m" })).deps)).toEqual(["claude", "hermes", "claude"]);
+    expect(vendors(setup((p) => p === "sofi", () => ({ provider: "p", model: "m" })).deps)).toEqual(["claude", "hermes", "muse"]);
+    expect(vendors(setup(() => true).deps)).toEqual(["claude", "claude", "muse"]);
   });
 });
