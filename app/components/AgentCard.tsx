@@ -1,7 +1,7 @@
 import type { AgentView } from "@/src/view/view-state";
 
 const VENDOR: Record<AgentView["vendor"], string> = { muse: "Muse", claude: "Claude", hermes: "Hermes", script: "Guion" };
-const STATUS: Record<AgentView["status"], string> = { idle: "en espera", thinking: "actuando", done: "listo" };
+const STATUS: Record<AgentView["status"], string> = { idle: "en espera", thinking: "pensando…", done: "listo" };
 
 export function AgentCard({ agent }: { agent: AgentView }) {
   const active = agent.status === "thinking";

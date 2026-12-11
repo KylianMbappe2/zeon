@@ -6,6 +6,7 @@ import { reduceEvents } from "@/src/view/view-state";
 import { AgentCard } from "./components/AgentCard";
 import { ApprovalCard } from "./components/ApprovalCard";
 import { Controls, type Mode } from "./components/Controls";
+import { NegotiationTable } from "./components/NegotiationTable";
 import { SummaryPanel } from "./components/SummaryPanel";
 import { Timeline } from "./components/Timeline";
 
@@ -88,6 +89,7 @@ export default function Home() {
           <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">
             Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-signal">· 🛂 {view.blockedCount} bloqueado(s)</span>}
           </h2>
+          <NegotiationTable n={view.negotiation} name={view.agents.taqueria?.owner ?? "El negocio"} />
           <Timeline items={view.timeline} agents={view.agents} />
         </section>
         <section aria-labelledby="you-title" className="flex min-h-0 flex-col gap-6 overflow-y-auto py-6 lg:pl-8">

@@ -2,7 +2,7 @@ import type { BusEvent } from "../core/bus";
 import type { AgentId, Vendor } from "../core/protocol";
 import { dayTime } from "../core/time";
 
-export type Tone = "propose" | "counter" | "accept" | "reject" | "blocked" | "info";
+export type Tone = "propose" | "counter" | "accept" | "reject" | "blocked" | "info" | "thought";
 
 export interface TimelineItem {
   seq: number;
@@ -33,6 +33,7 @@ export interface ViewState {
   summary: string | null;
   blockedCount: number;
   finished: boolean;
+  negotiation: { asked?: number; limit?: number; offers: number[]; agreed?: number; verified: boolean };
 }
 
 const REASONS: Record<string, string> = {
@@ -72,7 +73,7 @@ function messageTitle(type: string, topic: string, b: Body, human: boolean): { t
 }
 
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false } };
   const push = (item: Omit<TimelineItem, "seq">, e: BusEvent) => s.timeline.push({ seq: e.seq, ...item });
   const lastMessage = (actor: AgentId, free: "specialist" | "decision") => s.timeline.findLast((i) => i.actor === actor && i.isMessage && !i[free]);
 
@@ -80,10 +81,25 @@ export function reduceEvents(events: BusEvent[]): ViewState {
     const d = e.data as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     switch (e.kind) {
       case "roster":
-        for (const a of d.agents) s.agents[a.id] = { owner: a.owner, vendor: a.vendor, kind: a.kind, status: "idle", usedFallback: false };
+        for (const a of d.agents) {
+          s.agents[a.id] = { owner: a.owner, vendor: a.vendor, kind: a.kind, status: "idle", usedFallback: false };
+          if (a.limitPerPerson !== undefined) s.negotiation.limit = a.limitPerPerson;
+        }
         break;
+      case "thinking": {
+        const text = String(d.text ?? "").replace(/\s*\n\s*/g, " ").trim();
+        push({ actor: e.actor, tone: "thought", icon: "💭", from: e.actor, title: `${s.agents[e.actor]?.owner ?? e.actor} piensa`, detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
+        break;
+      }
       case "message": {
         const { title, detail } = messageTitle(d.type, d.topic, d.body ?? {}, Boolean(d.human));
+        const price = d.body?.pricePerPerson;
+        if (d.topic === "reservation" && typeof price === "number") {
+          const n = s.negotiation;
+          if (s.agents[d.from]?.kind === "business" && d.type === "counter") n.asked = price;
+          else if (d.type === "counter") n.offers.push(price);
+          else if (d.type === "accept") n.agreed = price;
+        }
         const icon = d.human ? "🗣️" : (TOPIC_ICON[d.topic] ?? "💬");
         push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.from, to: d.human ? undefined : d.to, title, detail, isMessage: !d.human }, e);
         break;
@@ -121,6 +137,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         if (s.agents[e.actor] && d.usedFallback) s.agents[e.actor].usedFallback = true;
         break;
       case "verified":
+        if (d.ok) s.negotiation.verified = true;
         push({ actor: e.actor, tone: d.ok ? "accept" : "reject", icon: d.ok ? "✅" : "❌", from: e.actor, title: d.ok ? "Reserva verificada" : "No se pudo verificar", detail: d.detail }, e);
         break;
       case "summary":

@@ -87,3 +87,38 @@ describe("reduceEvents", () => {
   });
 });
 
+
+describe("pensamientos y mesa de negociación", () => {
+  test("un thinking crea fila thought y la tarjeta queda pensando", () => {
+    const s = reduceEvents([roster, ev("thinking", "ana", { text: "Sopeso el precio" })]);
+    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "💭", title: "Ana piensa", detail: "Sopeso el precio" });
+    expect(s.agents.ana.status).toBe("thinking");
+  });
+
+  test("el texto largo se recorta a 280 y sin saltos de línea", () => {
+    const s = reduceEvents([roster, ev("thinking", "ana", { text: "línea\n".repeat(100) })]);
+    const d = s.timeline[0].detail!;
+    expect(d.length).toBeLessThanOrEqual(281);
+    expect(d).not.toContain("\n");
+    expect(d.endsWith("…")).toBe(true);
+  });
+
+  test("negociación completa", () => {
+    const limitRoster = ev("roster", "ana", {
+      agents: [
+        { id: "ana", owner: "Ana", vendor: "muse", kind: "personal", limitPerPerson: 300 },
+        { id: "taqueria", owner: "Tacos El Güero", vendor: "script", kind: "business" },
+      ],
+    });
+    const offer = ev("message", "taqueria", { from: "ana", to: "taqueria", type: "counter", topic: "reservation", body: { pricePerPerson: 280 } });
+    const accept = ev("message", "ana", { from: "taqueria", to: "ana", type: "accept", topic: "reservation", body: { pricePerPerson: 280 } });
+    const s = reduceEvents([limitRoster, counter350, offer, accept, ev("verified", "ana", { ok: true })]);
+    expect(s.negotiation).toEqual({ asked: 350, limit: 300, offers: [280], agreed: 280, verified: true });
+  });
+
+  test("sin reserva la mesa está vacía", () => {
+    const s = reduceEvents([roster]);
+    expect(s.negotiation.offers).toEqual([]);
+    expect(s.negotiation.asked).toBeUndefined();
+  });
+});

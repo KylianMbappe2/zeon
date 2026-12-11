@@ -11,6 +11,7 @@ const TONE: Record<Tone, string> = {
   reject: "border-l-signal [border-left-style:dashed]",
   blocked: "border-l-signal bg-signal/5",
   info: "border-l-line-strong",
+  thought: "border-l-line",
 };
 const SPECIALIST: Record<string, string> = {
   negociador: "🤝 Negociador",
@@ -45,12 +46,12 @@ export function Timeline({ items, agents }: { items: TimelineItem[]; agents: Rec
             )}
             {it.specialist && <span className="ml-auto border border-line px-2 py-0.5 text-ink-2">{SPECIALIST[it.specialist] ?? it.specialist}</span>}
           </div>
-          <p className="mt-2 text-base">
+          <p className={it.tone === "thought" ? "mt-2 text-sm text-ink-3 italic" : "mt-2 text-base"}>
             {it.tone === "blocked" && <span className="label-caps mr-3 inline-block border border-signal px-1.5 py-0.5 font-bold text-signal">DENEGADO</span>}
             {it.tone === "blocked" && " "}
             {it.title}
           </p>
-          {it.detail && <p className={`mt-1 text-sm ${it.tone === "blocked" ? "text-signal" : "text-ink-2"}`}>{it.detail}</p>}
+          {it.detail && <p className={`mt-1 text-sm ${it.tone === "blocked" ? "text-signal" : it.tone === "thought" ? "text-ink-3 italic" : "text-ink-2"}`}>{it.detail}</p>}
           {it.decision && <DecisionChip decision={it.decision} />}
         </li>
       ))}
