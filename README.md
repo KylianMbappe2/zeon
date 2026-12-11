@@ -79,7 +79,7 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 6. La **decisión** compara la probabilidad de que digas que sí con un umbral. Si la supera, actúa; si no, pregunta.
 7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
 8. Pagar o compartir datos de pago **siempre** pregunta.
-9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`). La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
+9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`), y cada Embajada también es un grafo (recibir y decidir). La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
 10. Un **bus de eventos** lleva todo a la pantalla por SSE.
 11. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
 
@@ -91,6 +91,98 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 | `src/db/` | Postgres |
 | `app/` | La pantalla y la API |
 | `data/` | Perfiles y límites de cada persona |
+
+### Los grafos
+
+Se dibujan con `pnpm tsx scripts/graphs.ts`.
+
+El flujo de la cena (el grafo principal):
+
+```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intent(intent)
+	slots(slots)
+	propose(propose)
+	table(table)
+	spam(spam)
+	decide(decide)
+	owner(owner)
+	book(book)
+	counter(counter)
+	offer(offer)
+	retry(retry)
+	refuse(refuse)
+	verify(verify)
+	__end__(<p>__end__</p>)
+	__start__ --> intent;
+	book --> verify;
+	counter --> decide;
+	intent --> slots;
+	propose --> table;
+	retry --> decide;
+	slots --> propose;
+	spam --> decide;
+	table --> spam;
+	verify --> __end__;
+	decide -.-> owner;
+	decide -.-> book;
+	decide -.-> counter;
+	decide -.-> offer;
+	decide -.-> refuse;
+	owner -.-> book;
+	owner -.-> counter;
+	owner -.-> offer;
+	owner -.-> refuse;
+	offer -.-> verify;
+	offer -.-> retry;
+	classDef default fill:#f2f0ff,line-height:1.2;
+	classDef first fill-opacity:0;
+	classDef last fill:#bfb6fc;
+```
+
+Lo que hace cada embajada con un mensaje que entra (se bloquea o se admite y se enruta):
+
+```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	puerta(puerta)
+	bloquear(bloquear)
+	admitir(admitir)
+	ruta(ruta)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> puerta;
+	admitir --> ruta;
+	bloquear --> __end__;
+	ruta --> __end__;
+	puerta -.-> admitir;
+	puerta -.-> bloquear;
+	classDef default fill:#f2f0ff,line-height:1.2;
+	classDef first fill-opacity:0;
+	classDef last fill:#bfb6fc;
+```
+
+Lo que hace cada embajada para decidir (si la decisión pide permiso, pregunta a la dueña):
+
+```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	evaluar(evaluar)
+	due_a(dueña)
+	registrar(registrar)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> evaluar;
+	due_a --> registrar;
+	registrar --> __end__;
+	evaluar -.-> registrar;
+	evaluar -.-> due_a;
+	classDef default fill:#f2f0ff,line-height:1.2;
+	classDef first fill-opacity:0;
+	classDef last fill:#bfb6fc;
+```
 
 ## Especialistas como skills portables
 
