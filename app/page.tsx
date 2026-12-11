@@ -87,7 +87,7 @@ export default function Home() {
         </section>
         <section aria-labelledby="timeline-title" className="relative min-h-0 overflow-y-auto py-6 lg:px-8">
           <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">
-            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-signal">· 🛂 {view.blockedCount} bloqueado(s)</span>}
+            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-signal">· 🛂 {view.blockedCount} {view.blockedCount === 1 ? "bloqueado" : "bloqueados"}</span>}
           </h2>
           <Timeline items={view.timeline} agents={view.agents} />
         </section>
