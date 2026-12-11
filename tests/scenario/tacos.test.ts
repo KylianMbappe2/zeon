@@ -63,4 +63,19 @@ describe("runTacos", () => {
     expect(result.pricePerPerson).toBe(350);
     expect(of(bus.events(), "verified")[0].data.ok).toBe(true);
   });
+
+  test("cada embajada piensa con su propio modelo y el roster lleva solo el límite de Ana", async () => {
+    const { bus, deps } = setup(false);
+    const asked: string[] = [];
+    const llmFor = (p: string) => {
+      asked.push(p);
+      return llm;
+    };
+    await runTacos({ ...deps, llmFor });
+    expect(new Set(asked)).toEqual(new Set(["ana", "luis", "sofi"]));
+    const roster = of(bus.events(), "roster")[0].data.agents as { id: string; limitPerPerson?: number }[];
+    expect(roster.find((a) => a.id === "ana")?.limitPerPerson).toBe(300);
+    expect(roster.filter((a) => a.limitPerPerson !== undefined)).toHaveLength(1);
+  });
 });
+

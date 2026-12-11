@@ -9,6 +9,7 @@ export type EventKind =
   | "approval_requested"
   | "approval_resolved"
   | "home_agent"
+  | "thinking"
   | "verified"
   | "summary"
   | "error"

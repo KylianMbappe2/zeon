@@ -53,6 +53,8 @@ export function fits(m: Mandate, slot: string, place?: string): boolean {
 
 export interface TacosDeps {
   llm: Llm;
+  /** One model per embassy, so each one's thinking shows under its own name. Defaults to `llm`. */
+  llmFor?: (p: Person) => Llm;
   check: InjectionCheck;
   homeAgents: Record<Person, HomeAgent>;
   bus: Bus;
@@ -65,6 +67,7 @@ type Outgoing = Omit<EnvoyMessage, "id" | "from" | "to" | "sentAt">;
 export async function runTacos(deps: TacosDeps): Promise<{ reservationId: string; pricePerPerson: number; blocked: number; summary: string }> {
   const { bus, llm, check, approvals, db, homeAgents } = deps;
   const taskId = randomUUID();
+  const llmOf = (p: Person) => deps.llmFor?.(p) ?? llm;
 
   const ids = {
     ana: createIdentity({ id: "ana", owner: "Ana", vendor: homeAgents.ana.vendor, kind: "personal" }),
@@ -78,12 +81,16 @@ export async function runTacos(deps: TacosDeps): Promise<{ reservationId: string
   const embassies = Object.fromEntries(
     (["ana", "luis", "sofi"] as const).map((p) => [
       p,
-      new Embassy({ card: ids[p].card, privateKey: ids[p].privateKey, mandate: mandates[p], registry, bus, llm, check, approvals, history: [] }),
+      new Embassy({ card: ids[p].card, privateKey: ids[p].privateKey, mandate: mandates[p], registry, bus, llm: llmOf(p), check, approvals, history: [] }),
     ]),
   ) as Record<Person, Embassy>;
   const ana = embassies.ana;
 
-  bus.emit({ kind: "roster", actor: "ana", data: { agents: Object.values(ids).map(({ card: { id, owner, vendor, kind } }) => ({ id, owner, vendor, kind })) } });
+  bus.emit({ kind: "roster", actor: "ana", data: {
+      // Only Ana's own limit: this is her screen, and an embassy never shows anyone else's.
+      agents: Object.values(ids).map(({ card: { id, owner, vendor, kind } }) => ({ id, owner, vendor, kind, ...(id === "ana" ? { limitPerPerson: mandates.ana.autoLimitPerPerson } : {}) })),
+    },
+  });
 
   async function askJson<T>(p: Person, prompt: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
     try {
@@ -133,7 +140,7 @@ export async function runTacos(deps: TacosDeps): Promise<{ reservationId: string
   // 3. Coordinator: common slot, place, budget = lowest automatic limit in the group.
   const plan = await proposePlan(
     { slots: intersectSlots(avail), budgets: group.map((p) => mandates[p].autoLimitPerPerson), likes: group.map((p) => mandates[p].preferences.places) },
-    llm,
+    llmOf("ana"),
   );
   await Promise.all(
     invitees.map(async (p) => {
@@ -181,7 +188,7 @@ export async function runTacos(deps: TacosDeps): Promise<{ reservationId: string
   if (await ana.decideAndMaybeAsk(reserve(asked), question(asked))) {
     deal = await toTaqueria({ taskId, type: "accept", topic: "reservation", body: { ...table, pricePerPerson: asked } });
   } else {
-    let { offer, message } = await counterOffer({ asked, limit, history: [asked] }, llm);
+    let { offer, message } = await counterOffer({ asked, limit, history: [asked] }, llmOf("ana"));
     for (;;) {
       // decide before offering: never offer what you would not accept
       if (!(await ana.decideAndMaybeAsk(reserve(offer), question(offer)))) throw new Error(`Ana no aceptó $${offer}`);
@@ -198,7 +205,7 @@ export async function runTacos(deps: TacosDeps): Promise<{ reservationId: string
   const reservationId = deal.body.reservationId;
   const verification = await verifyReservation(db, reservationId, { slot: plan.slot, pricePerPerson });
   bus.emit({ kind: "verified", actor: "ana", data: { reservationId, ...verification } });
-  const summary = await summarize({ slot: plan.slot, place: TAQUERIA_NAME, pricePerPerson, verified: verification.ok, blocked }, llm);
+  const summary = await summarize({ slot: plan.slot, place: TAQUERIA_NAME, pricePerPerson, verified: verification.ok, blocked }, llmOf("ana"));
   bus.emit({ kind: "summary", actor: "ana", data: summary });
   bus.emit({ kind: "done", actor: "ana", data: { reservationId, pricePerPerson } });
   return { reservationId, pricePerPerson, blocked, summary: summary.text };
