@@ -8,7 +8,6 @@ import type { Person } from "../../src/scenario/tacos";
 
 process.env.DATABASE_URL ??= "postgres://zeon:zeon@localhost:5432/zeon"; // postgres.js connects lazily
 
-const THINK = "Antes de responder, escribe una sola frase breve en español con lo que estás pensando. Luego entrega tu respuesta con la herramienta de salida estructurada.";
 
 function setup(museAuthExists: (p: Person) => boolean = () => false, hermesConfig: () => { provider: string; model: string } | undefined = () => undefined) {
   const bus = new Bus();
@@ -39,7 +38,15 @@ describe("buildLiveDeps", () => {
     const t = events().filter((e) => e.kind === "thinking");
     expect(t).toHaveLength(1);
     expect(t[0]).toMatchObject({ actor: "luis", data: { text: "hola" } });
-    expect(systems[0]).toBe(`base\n\n${THINK}`);
+    expect(systems[0]).toMatch(/^base\n\n/);
+  });
+
+  it.each([["ana", "Ana"], ["luis", "Luis"], ["sofi", "Sofi"]] as const)("%s: the think-aloud rule names her/him and bans JSON talk", async (p, name) => {
+    const { deps, systems } = setup();
+    await deps.llmFor!(p).structured({ system: "base", user: "u", schema: z.any() });
+    expect(systems[0]).toContain(name);
+    expect(systems[0]).toMatch(/no menciones JSON/i);
+    expect(systems[0]).toMatch(/herramienta de salida estructurada/);
   });
 
   it("logs the failure reason to the server log and rethrows", async () => {

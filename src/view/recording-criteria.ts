@@ -9,6 +9,8 @@ export function checkRecording(events: BusEvent[]): string[] {
   if (typeof state.negotiation.agreed !== "number") why.push("no hubo precio acordado");
   else if (!state.summary?.includes(`$${state.negotiation.agreed}`)) why.push("el resumen no menciona el precio acordado");
   if (events.filter((e) => e.kind === "thinking").length < 3) why.push("hay menos de 3 eventos thinking");
+  if (events.filter((e) => e.kind === "approval_requested").length !== 1) why.push("no hubo exactamente 1 solicitud de aprobación");
+  if (events.filter((e) => e.kind === "blocked").length !== 2) why.push("no hubo exactamente 2 bloqueos");
   if (events.some((e) => e.kind === "home_agent" && (e.data as { usedFallback?: boolean }).usedFallback)) why.push("se usó el fallback");
   if (!/verific/i.test(state.summary ?? "")) why.push("el resumen no menciona la verificación");
   return why;

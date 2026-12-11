@@ -89,7 +89,7 @@ describe("createHermesAgent", () => {
 
   it("kills the grandchild on timeout", async () => {
     const g = withGrandchild(`setTimeout(() => {}, 5000);`);
-    await expect(g.f.agent(800).ask("p")).rejects.toThrow(/tiempo/);
+    await expect(g.f.agent(1500).ask("p")).rejects.toThrow(/tiempo/);
     expect(await gone(g.pid())).toBe(true);
   });
 

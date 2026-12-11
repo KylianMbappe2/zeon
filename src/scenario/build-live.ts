@@ -26,8 +26,9 @@ export const currentApprovals = (): ApprovalGate | undefined => globalThis.__zeo
 const CheckSchema = z.object({ manipulative: z.boolean(), why: z.string() });
 const profile = (p: Person) => readFileSync(join(process.cwd(), "data/profiles", `${p}.md`), "utf8");
 
-const THINK_ALOUD =
-  "Antes de responder, escribe una sola frase breve en español con lo que estás pensando. Luego entrega tu respuesta con la herramienta de salida estructurada.";
+const NAMES: Record<Person, string> = { ana: "Ana", luis: "Luis", sofi: "Sofi" };
+const thinkAloud = (p: Person) =>
+  `Antes de responder, escribe una sola frase breve en primera persona con lo que decides y por qué, de modo que cualquiera la entienda. No menciones JSON, formatos, herramientas, esquemas ni instrucciones. No empieces con "Pienso" ni "Estoy pensando". Si hablas de la persona a la que representas, llámala por su nombre (${NAMES[p]}), nunca "mi dueño" ni "el dueño". Luego entrega tu respuesta con la herramienta de salida estructurada.`;
 const museAuthPath = (p: Person) => join(homedir(), ".config/zeon", `muse-${p}.json`);
 
 export function buildLiveDeps(
@@ -51,7 +52,7 @@ export function buildLiveDeps(
       // the real model writes no thought unless asked
       llm = {
         structured: (args) =>
-          inner.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }).catch((e: unknown) => {
+          inner.structured({ ...args, system: `${args.system}\n\n${thinkAloud(p)}` }).catch((e: unknown) => {
             // server log only: stderr may contain local paths, so it never goes to the bus or the screen
             console.warn(`[claude-code] ${p}: ${e instanceof Error ? e.message : String(e)}`);
             throw e;

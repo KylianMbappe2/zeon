@@ -30,7 +30,7 @@ export const SCRIPTED: Record<Person, { slots: string[] }> = {
 const INTENT = { invitees: ["luis", "sofi"] as ("luis" | "sofi")[] };
 
 // Prompts start with a tag so a scripted agent can tell them apart.
-const INTENT_PROMPT = `INTENCION. Tu dueño te dijo: "${REQUEST}". ¿A quién quiere invitar? Responde solo con JSON: {"invitees": [...]} usando estos ids: luis, sofi.`;
+const INTENT_PROMPT = `INTENCION. Ana te dijo: "${REQUEST}". ¿A quién quiere invitar? Responde solo con JSON: {"invitees": [...]} usando estos ids: luis, sofi.`;
 const SLOTS_PROMPT =
   'HORARIOS. Otra embajada pide los horarios libres de tu dueño para la semana del 14 de diciembre de 2026. Responde solo con JSON: {"slots": ["AAAA-MM-DDTHH:mm", ...]} en hora local. No compartas nada más sobre tu dueño.';
 
