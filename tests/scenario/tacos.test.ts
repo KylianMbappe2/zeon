@@ -1,9 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createApprovalGate } from "../../src/core/approvals";
 import { Bus, type BusEvent } from "../../src/core/bus";
 import type { InjectionCheck } from "../../src/core/gatekeeper";
 import { createReservationDb } from "../../src/core/specialists/verifier";
 import { runTacos, scriptedHomeAgents } from "../../src/scenario/tacos";
+import { createTaqueria } from "../../src/scenario/taqueria";
 import { fakeLlm } from "../helpers/fake-llm";
 
 const llm = fakeLlm((system, user) => {
@@ -62,6 +63,17 @@ describe("runTacos", () => {
     const result = await runTacos(deps);
     expect(result.pricePerPerson).toBe(350);
     expect(of(bus.events(), "verified")[0].data.ok).toBe(true);
+  });
+
+  test("la taquería que llega en deps es la que contesta, y su insignia sale en el roster", async () => {
+    const { bus, deps } = setup(false);
+    const scripted = createTaqueria(deps.db);
+    const respond = vi.fn(scripted.respond);
+    const result = await runTacos({ ...deps, taqueria: { vendor: "langgraph", respond } });
+    expect(result.pricePerPerson).toBeGreaterThan(0);
+    expect(respond).toHaveBeenCalled();
+    const roster = of(bus.events(), "roster")[0].data.agents as { id: string; vendor: string }[];
+    expect(roster.find((a) => a.id === "taqueria")?.vendor).toBe("langgraph");
   });
 
   test("cada embajada piensa con su propio modelo y el roster lleva solo el límite de Ana", async () => {

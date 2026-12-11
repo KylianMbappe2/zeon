@@ -51,6 +51,14 @@ pnpm dev
 
 Abre <http://127.0.0.1:3000>, elige un modo y pulsa **Iniciar**.
 
+Opcional: la taquería tiene su propio agente, un grafo de **LangGraph en Python** (`agents/taqueria/`). Necesita [uv](https://docs.astral.sh/uv/). En otra terminal:
+
+```bash
+pnpm taqueria   # escucha solo en http://127.0.0.1:8787
+```
+
+y en `.env.local`: `ZEON_TAQUERIA_URL=http://127.0.0.1:8787`. La insignia de la taquería dice entonces "LangGraph · Py". Si el agente de Python no contesta, responde la taquería de guion. Sus pruebas: `pnpm test:py`.
+
 - **En vivo:** corre los agentes. Cuando la embajada de Ana pregunte, respondes tú. Si no respondes en 120 s, cuenta como "no". Solo puede haber una corrida a la vez.
 - **Repetición:** reproduce `recordings/demo.json`. No necesita red, llaves ni Docker.
 
@@ -79,7 +87,7 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 6. La **decisión** compara la probabilidad de que digas que sí con un umbral. Si la supera, actúa; si no, pregunta.
 7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
 8. Pagar o compartir datos de pago **siempre** pregunta.
-9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`), y cada Embajada también es un grafo (recibir y decidir). La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
+9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`), y cada Embajada también es un grafo (recibir y decidir). La taquería puede ser su propio agente, un grafo de LangGraph en Python que habla con la embajada por HTTP. La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
 10. Un **bus de eventos** lleva todo a la pantalla por SSE.
 11. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
 
@@ -88,6 +96,7 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 | `src/core/` | Portero, generalista, especialistas, decisión y bus |
 | `src/adapters/` | Agentes de casa: Claude, Hermes, Muse y guionado |
 | `src/scenario/` | El guion "tacos" (grafo de LangGraph) y la taquería |
+| `agents/taqueria/` | El agente de la taquería: LangGraph en Python |
 | `src/db/` | Postgres |
 | `app/` | La pantalla y la API |
 | `data/` | Perfiles y límites de cada persona |
@@ -182,6 +191,35 @@ graph TD;
 	classDef default fill:#f2f0ff,line-height:1.2;
 	classDef first fill-opacity:0;
 	classDef last fill:#bfb6fc;
+```
+
+El agente de la taquería, en Python (`agents/taqueria/graph.py`; cotiza a precio de lista o evalúa una contraoferta):
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	leer(leer)
+	cotizar(cotizar)
+	evaluar(evaluar)
+	aceptar(aceptar)
+	rechazar(rechazar)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> leer;
+	evaluar -.-> aceptar;
+	evaluar -.-> rechazar;
+	leer -.-> cotizar;
+	leer -.-> evaluar;
+	aceptar --> __end__;
+	cotizar --> __end__;
+	rechazar --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
 ```
 
 ## Especialistas como skills portables

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClaudeHomeAgent } from "../adapters/claude-home";
 import { createScriptedAgent, withFallback, type HomeAgent } from "../adapters/home-agent";
 import { createHermesAgent } from "../adapters/hermes";
+import { createPyTaqueria } from "../adapters/taqueria-py";
 import { createMuseAgent } from "../adapters/muse";
 import { createApprovalGate, type ApprovalGate } from "../core/approvals";
 import type { Bus } from "../core/bus";
@@ -33,7 +34,7 @@ const museAuthPath = (p: Person) => join(homedir(), ".config/zeon", `muse-${p}.j
 
 export function buildLiveDeps(
   bus: Bus,
-  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean; hermesConfig?: () => { provider: string; model: string } | undefined; hermesFactory?: typeof createHermesAgent } = {},
+  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean; hermesConfig?: () => { provider: string; model: string } | undefined; hermesFactory?: typeof createHermesAgent; taqueriaUrl?: () => string | undefined } = {},
 ): TacosDeps {
   const factory = opts.llmFactory ?? ((onThought) => createClaudeCodeLlm({ onThought }));
   const museAuthExists = opts.museAuthExists ?? ((p: Person) => existsSync(museAuthPath(p)));
@@ -84,13 +85,28 @@ export function buildLiveDeps(
     return createClaudeHomeAgent({ id: p, profile: profile(p), llm: llmFor(p) });
   };
 
+  const db = createPgReservationDb(getSql());
+  // Tacos El Güero on its own LangGraph agent in Python (agents/taqueria), when its URL is configured.
+  const taqueriaUrl = (opts.taqueriaUrl ?? (() => process.env.ZEON_TAQUERIA_URL))();
+  const taqueria = taqueriaUrl
+    ? createPyTaqueria({
+        url: taqueriaUrl,
+        db,
+        onCall: ({ ms, usedFallback, error }) => {
+          if (error) console.warn(`[taqueria-py] ${error}`); // server log only, like the other agents
+          bus.emit({ kind: "home_agent", actor: "taqueria", data: { vendor: "langgraph", ms, usedFallback } });
+        },
+      })
+    : undefined;
+
   return {
     llm,
     llmFor,
+    taqueria,
     check,
     bus,
     approvals,
-    db: createPgReservationDb(getSql()),
+    db,
     homeAgents: {
       ana: live(home("ana"), "ana"),
       luis: live(home("luis"), "luis"),

@@ -31,7 +31,7 @@ Una sola pantalla muestra quién habla con quién, qué se bloqueó y por qué, 
 
 ## Stack
 
-Next.js 16 · TypeScript · LangGraph.js (la cena y cada embajada) · Postgres en Docker · Claude Code, Hermes y Muse
+Next.js 16 · TypeScript · LangGraph.js (la cena y cada embajada) · LangGraph en Python (el agente de la taquería) · Postgres en Docker · Claude Code, Hermes y Muse
 
 ## Cómo correrlo
 

@@ -9,7 +9,7 @@ import { Embassy } from "../core/embassy";
 import type { InjectionCheck } from "../core/gatekeeper";
 import { createIdentity, signMessage } from "../core/identity";
 import { loadMandate, type Mandate } from "../core/mandate";
-import type { AgentCard, EnvoyMessage } from "../core/protocol";
+import type { AgentCard, EnvoyMessage, Vendor } from "../core/protocol";
 import { intersectSlots, proposePlan } from "../core/specialists/coordinator";
 import { counterOffer, fallbackOffer } from "../core/specialists/negotiator";
 import { dayTime, summarize } from "../core/specialists/notary";
@@ -62,6 +62,8 @@ export interface TacosDeps {
   bus: Bus;
   approvals: ApprovalGate;
   db: ReservationDb;
+  /** The restaurant's own agent. Defaults to the scripted policy. */
+  taqueria?: { vendor: Vendor; respond(msg: EnvoyMessage): Promise<Omit<EnvoyMessage, "id" | "from" | "to" | "sentAt">> };
 }
 
 type Plan = Awaited<ReturnType<typeof proposePlan>>;
@@ -77,7 +79,7 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
     ana: createIdentity({ id: "ana", owner: "Ana", vendor: homeAgents.ana.vendor, kind: "personal" }),
     luis: createIdentity({ id: "luis", owner: "Luis", vendor: homeAgents.luis.vendor, kind: "personal" }),
     sofi: createIdentity({ id: "sofi", owner: "Sofi", vendor: homeAgents.sofi.vendor, kind: "personal" }),
-    taqueria: createIdentity({ id: "taqueria", owner: TAQUERIA_NAME, vendor: "script", kind: "business" }),
+    taqueria: createIdentity({ id: "taqueria", owner: TAQUERIA_NAME, vendor: deps.taqueria?.vendor ?? "script", kind: "business" }),
     promo: createIdentity({ id: "promo", owner: "Promo", vendor: "script", kind: "business" }),
   };
   const registry = new Map<string, AgentCard>(Object.values(ids).map((i) => [i.card.id, i.card]));
@@ -106,7 +108,7 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
     return env.message;
   }
 
-  const taqueria = createTaqueria(db);
+  const taqueria = deps.taqueria ?? createTaqueria(db);
   async function toTaqueria(partial: Outgoing): Promise<EnvoyMessage> {
     const { message } = ana.send("taqueria", partial);
     bus.emit({ kind: "message", actor: "taqueria", data: { from: "ana", to: "taqueria", type: message.type, topic: message.topic, body: message.body } });

@@ -44,3 +44,7 @@ next-env.d.ts
 .superpowers/
 recordings/last-*.json
 .e2e/
+
+# agents/taqueria (uv)
+.venv/
+__pycache__/

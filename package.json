@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
+    "taqueria": "uv run --project agents/taqueria python agents/taqueria/server.py",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run --exclude \"tests/db/**\" --exclude \".claude/**\"",
     "test:db": "vitest run tests/db",
+    "test:py": "uv run --project agents/taqueria pytest agents/taqueria -q",
     "test:e2e": "e2e run",
     "db:up": "docker compose up -d --wait"
   },

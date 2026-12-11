@@ -88,3 +88,11 @@ describe("buildLiveDeps", () => {
     expect(hermesFactory.mock.calls[0][0].timeoutMs).toBeLessThan(45_000);
   });
 });
+
+describe("la taquería de Python", () => {
+  const llmFactory = () => ({ structured: async () => ({}) as never });
+  it("solo entra si hay URL configurada", () => {
+    expect(buildLiveDeps(new Bus(), { llmFactory, taqueriaUrl: () => undefined }).taqueria).toBeUndefined();
+    expect(buildLiveDeps(new Bus(), { llmFactory, taqueriaUrl: () => "http://127.0.0.1:8787" }).taqueria?.vendor).toBe("langgraph");
+  });
+});

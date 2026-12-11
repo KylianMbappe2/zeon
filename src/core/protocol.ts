@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type AgentId = string;
-export type Vendor = "muse" | "claude" | "hermes" | "script";
+export type Vendor = "muse" | "claude" | "hermes" | "langgraph" | "script";
 
 export interface AgentCard {
   id: AgentId;

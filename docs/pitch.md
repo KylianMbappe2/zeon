@@ -14,7 +14,7 @@ Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue ha
 
 | Qué pasa en pantalla | Qué decir |
 |---|---|
-| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"💭 … piensa\"). Hay una taquería y un spammer." |
+| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"💭 … piensa\"). La taquería tiene su propio agente, hecho con LangGraph en Python, y negocia por la misma embajada. Y hay un spammer." |
 | Ana: "Organiza algo con Luis y Sofi la próxima semana, algo barato." | "Ana solo dice esto." |
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |
@@ -28,7 +28,7 @@ Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue ha
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
 
-Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Si Hermes o Muse no están configurados, ese agente usa Claude: di "agentes de distintas cuentas" y sigue.
+Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Menciona LangGraph en Python solo si la taquería dice "LangGraph · Py"; si dice "Guion", omítelo. Si Hermes o Muse no están configurados, ese agente usa Claude: di "agentes de distintas cuentas" y sigue.
 
 ## 3. Por qué neutral y qué existe ya (2:00 – 2:30)
 
