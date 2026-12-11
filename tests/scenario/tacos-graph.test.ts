@@ -1,5 +1,6 @@
 import { StateGraph } from "@langchain/langgraph";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { createScriptedAgent } from "../../src/adapters/home-agent";
 import { createApprovalGate } from "../../src/core/approvals";
 import { Bus, type BusEvent } from "../../src/core/bus";
 import type { InjectionCheck } from "../../src/core/gatekeeper";
@@ -50,5 +51,19 @@ describe("runTacos on LangGraph", () => {
     const compile = vi.spyOn(StateGraph.prototype, "compile");
     await runTacos(setup(true).deps);
     expect(compile).toHaveBeenCalledTimes(1);
+  });
+
+  test("a taquería that never confirms a reservation rejects with the same error", async () => {
+    const { deps } = setup(true);
+    const db = { ...deps.db, create: async () => "" };
+    await expect(runTacos({ ...deps, db })).rejects.toThrow("la taquería no aceptó ninguna oferta");
+  });
+
+  test("Ana refusing her own counter-offer rejects with the same error", async () => {
+    // A Thursday is outside Ana's preferences, so every price needs her approval; she says no to all.
+    const { deps } = setup(false);
+    const thursday = (id: string) => createScriptedAgent({ id, vendor: "script", reply: (p) => JSON.stringify(p.startsWith("HORARIOS") ? { slots: ["2026-12-17T21:00"] } : { invitees: ["luis", "sofi"] }) });
+    const homeAgents = { ana: thursday("ana"), luis: thursday("luis"), sofi: thursday("sofi") };
+    await expect(runTacos({ ...deps, homeAgents })).rejects.toThrow(/Ana no aceptó \$\d+/);
   });
 });
