@@ -12,7 +12,6 @@ const good = (): BusEvent[] => [
 ];
 
 test("una corrida buena no tiene problemas", () => {
-  console.log(JSON.stringify(checkRecording(good())));
   expect(checkRecording(good())).toEqual([]);
 });
 test.each([
