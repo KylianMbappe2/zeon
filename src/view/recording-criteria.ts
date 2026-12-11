@@ -1,0 +1,15 @@
+import type { BusEvent } from "../core/bus";
+import { reduceEvents } from "./view-state";
+
+/** Reasons (in Spanish) why a run is not a valid demo recording; empty means valid. */
+export function checkRecording(events: BusEvent[]): string[] {
+  const why: string[] = [];
+  const state = reduceEvents(events);
+  if (events.at(-1)?.kind !== "done") why.push("la corrida no terminó con done");
+  if (typeof state.negotiation.agreed !== "number") why.push("no hubo precio acordado");
+  else if (!state.summary?.includes(`$${state.negotiation.agreed}`)) why.push("el resumen no menciona el precio acordado");
+  if (events.filter((e) => e.kind === "thinking").length < 3) why.push("hay menos de 3 eventos thinking");
+  if (events.some((e) => e.kind === "home_agent" && (e.data as { usedFallback?: boolean }).usedFallback)) why.push("se usó el fallback");
+  if (!/verific/i.test(state.summary ?? "")) why.push("el resumen no menciona la verificación");
+  return why;
+}

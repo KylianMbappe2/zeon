@@ -104,7 +104,10 @@ describe("createHermesAgent", () => {
       expect(env.HOME).toBe(process.env.HOME);
       expect(env.PATH).toBe(process.env.PATH);
     } finally {
-      for (const k of keys) saved[k] === undefined ? delete process.env[k] : (process.env[k] = saved[k]);
+      for (const k of keys) {
+        if (saved[k] === undefined) Reflect.deleteProperty(process.env, k);
+        else process.env[k] = saved[k];
+      }
     }
   });
 });

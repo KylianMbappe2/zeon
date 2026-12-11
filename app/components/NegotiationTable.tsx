@@ -6,9 +6,9 @@ export function NegotiationTable({ n, name }: { n: ViewState["negotiation"]; nam
   if (n.limit !== undefined) rows.push({ label: "Tu límite", value: n.limit, note: "solo lo ve Ana" });
   for (const o of n.offers) rows.push({ label: "Ana ofrece", value: o });
   if (n.agreed !== undefined) rows.push({ label: "Acuerdo", value: n.agreed, note: n.verified ? "✓ verificado" : undefined, strong: true });
-  const max = Math.max(...rows.map((r) => r.value));
+  const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <section aria-labelledby="mesa-title" className="mb-6 border border-line bg-surface p-4">
+    <section aria-labelledby="mesa-title" className="border border-line bg-surface p-4">
       <h3 id="mesa-title" className="mb-3 label-caps text-ink-3">
         Mesa de negociación
       </h3>
