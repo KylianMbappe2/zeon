@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Bus, replay, type BusEvent } from "@/src/core/bus";
+import { getSql } from "@/src/db/client";
+import { saveRun } from "@/src/db/runs";
+import { endRun, tryStartRun } from "@/src/run-lock";
+import { buildLiveDeps } from "@/src/scenario/build-live";
+import { runTacos } from "@/src/scenario/tacos";
+
+const encoder = new TextEncoder();
+const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
+const HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive" };
+
+export async function GET(req: Request) {
+  const mode = new URL(req.url).searchParams.get("mode") === "replay" ? "replay" : "live";
+  return mode === "replay" ? replayRun() : liveRun();
+}
+
+async function replayRun() {
+  const events = JSON.parse(await readFile(join(process.cwd(), "recordings/demo.json"), "utf8")) as BusEvent[];
+  const stream = new ReadableStream({
+    async start(controller) {
+      await replay(events, (e) => controller.enqueue(sse(e)), { speed: 1 });
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: HEADERS });
+}
+
+function liveRun() {
+  if (!tryStartRun()) return new Response("Ya hay una corrida en curso", { status: 409 });
+  const bus = new Bus();
+  const stream = new ReadableStream({
+    start(controller) {
+      let open = true;
+      bus.subscribe((e) => {
+        if (!open) return;
+        try {
+          controller.enqueue(sse(e));
+        } catch {
+          open = false; // the viewer left; the run keeps going and is still recorded
+        }
+      });
+      Promise.resolve()
+        .then(() => runTacos(buildLiveDeps(bus)))
+        .catch((e: Error) => bus.emit({ kind: "error", actor: "ana", data: { message: e.message } }))
+        .then(async () => {
+          const events = bus.events();
+          await writeFile(join(process.cwd(), "recordings/last-run.json"), JSON.stringify(events, null, 2));
+          await saveRun(getSql(), { id: randomUUID(), mode: "live", events });
+        })
+        .catch((e) => console.error("no se pudo guardar la corrida", e))
+        .finally(() => {
+          endRun();
+          if (open) controller.close();
+        });
+    },
+  });
+  return new Response(stream, { headers: HEADERS });
+}
