@@ -25,12 +25,9 @@ DATABASE_URL=postgres://zeon:zeon@localhost:5432/zeon
 
 ### Credenciales (opcionales)
 
-**Claude.** Usa la primera opción:
+**Claude Code.** Instala `claude` e inicia sesión con tu propia cuenta o suscripción. Zeon lo ejecuta en segundo plano, sin herramientas, y se niega a correr si eso cobrara una llave de API. Es para tu propia demo en tu máquina: un producto para otras personas necesita una llave de API.
 
-1. `ant auth login`
-2. O agrega `ANTHROPIC_API_KEY=...` a `.env.local`.
-
-**Muse.** Una cuenta por persona:
+**Muse (opcional, para Ana y Luis).** Una cuenta por persona:
 
 ```bash
 mkdir -p ~/.config/zeon

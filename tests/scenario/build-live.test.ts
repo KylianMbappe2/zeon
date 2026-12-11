@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { Bus } from "../../src/core/bus";
+import type { Llm } from "../../src/llm/claude";
+import { buildLiveDeps } from "../../src/scenario/build-live";
+import type { Person } from "../../src/scenario/tacos";
+
+process.env.DATABASE_URL ??= "postgres://zeon:zeon@localhost:5432/zeon"; // postgres.js connects lazily
+
+const THINK = "Antes de responder, escribe una sola frase breve en español con lo que estás pensando. Luego entrega tu respuesta con la herramienta de salida estructurada.";
+
+function setup(museAuthExists: (p: Person) => boolean = () => false) {
+  const bus = new Bus();
+  const events = bus.events.bind(bus);
+  const systems: string[] = [];
+  let n = 0;
+  const deps = buildLiveDeps(bus, {
+    museAuthExists,
+    llmFactory: (onThought) => {
+      n++;
+      return {
+        async structured({ system }) {
+          onThought("hola");
+          systems.push(system);
+          return {} as never;
+        },
+      } satisfies Llm;
+    },
+  });
+  return { deps, events, systems, count: () => n };
+}
+
+describe("buildLiveDeps", () => {
+  it("emits thinking per person and appends the think-aloud instruction", async () => {
+    const { deps, events, systems } = setup();
+    await deps.llmFor!("luis").structured({ system: "base", user: "u", schema: z.any() });
+    const t = events().filter((e) => e.kind === "thinking");
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ actor: "luis", data: { text: "hola" } });
+    expect(systems[0]).toBe(`base\n\n${THINK}`);
+  });
+
+  it("builds one runtime per person", () => {
+    const { deps, count } = setup();
+    const built = count(); // build already made one per person
+    deps.llmFor!("luis");
+    deps.llmFor!("luis");
+    expect(count()).toBe(built);
+    expect(built).toBe(3);
+  });
+
+  it("picks muse only when auth exists", () => {
+    const off = setup(() => false).deps.homeAgents;
+    expect([off.ana.vendor, off.luis.vendor, off.sofi.vendor]).toEqual(["claude", "claude", "claude"]);
+    const on = setup(() => true).deps.homeAgents;
+    expect([on.ana.vendor, on.luis.vendor, on.sofi.vendor]).toEqual(["muse", "muse", "claude"]);
+  });
+});

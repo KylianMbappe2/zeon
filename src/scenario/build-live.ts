@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -10,7 +10,8 @@ import type { Bus } from "../core/bus";
 import type { InjectionCheck } from "../core/gatekeeper";
 import { getSql } from "../db/client";
 import { createPgReservationDb } from "../db/reservations-pg";
-import { createClaudeLlm } from "../llm/claude";
+import type { Llm } from "../llm/claude";
+import { createClaudeCodeLlm } from "../llm/claude-code";
 import { loadSkill } from "../llm/skills";
 import { scriptedReply, type Person, type TacosDeps } from "./tacos";
 
@@ -24,8 +25,28 @@ export const currentApprovals = (): ApprovalGate | undefined => globalThis.__zeo
 const CheckSchema = z.object({ manipulative: z.boolean(), why: z.string() });
 const profile = (p: Person) => readFileSync(join(process.cwd(), "data/profiles", `${p}.md`), "utf8");
 
-export function buildLiveDeps(bus: Bus): TacosDeps {
-  const llm = createClaudeLlm();
+const THINK_ALOUD =
+  "Antes de responder, escribe una sola frase breve en español con lo que estás pensando. Luego entrega tu respuesta con la herramienta de salida estructurada.";
+const museAuthPath = (p: Person) => join(homedir(), ".config/zeon", `muse-${p}.json`);
+
+export function buildLiveDeps(
+  bus: Bus,
+  opts: { llmFactory?: (onThought: (text: string) => void) => Llm; museAuthExists?: (p: Person) => boolean } = {},
+): TacosDeps {
+  const factory = opts.llmFactory ?? ((onThought) => createClaudeCodeLlm({ onThought }));
+  const museAuthExists = opts.museAuthExists ?? ((p: Person) => existsSync(museAuthPath(p)));
+  const runtimes = new Map<Person, Llm>();
+  const llmFor = (p: Person): Llm => {
+    let llm = runtimes.get(p);
+    if (!llm) {
+      const inner = factory((text) => bus.emit({ kind: "thinking", actor: p, data: { text } }));
+      // the real model writes no thought unless asked
+      llm = { structured: (args) => inner.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }) };
+      runtimes.set(p, llm);
+    }
+    return llm;
+  };
+  const llm = llmFor("ana");
   const portero = loadSkill("portero");
   const check: InjectionCheck = (text) => llm.structured({ system: portero, user: text, schema: CheckSchema });
 
@@ -34,23 +55,27 @@ export function buildLiveDeps(bus: Bus): TacosDeps {
       bus.emit({ kind: "home_agent", actor: p, data: { vendor: real.vendor, ...info } }),
     );
   const muse = (p: Person): HomeAgent => {
-    const agent = createMuseAgent({ id: p, authPath: join(homedir(), ".config/zeon", `muse-${p}.json`), preset: "empty" });
+    const agent = createMuseAgent({ id: p, authPath: museAuthPath(p), preset: "empty" });
     return { ...agent, ask: (prompt) => agent.ask(`${profile(p)}\n\n${prompt}`) }; // Muse only knows its owner through this profile
   };
 
   const approvals = createApprovalGate(bus, { timeoutMs: 120_000 });
   globalThis.__zeonApprovals = approvals;
 
+  const home = (p: Person): HomeAgent =>
+    p !== "sofi" && museAuthExists(p) ? muse(p) : createClaudeHomeAgent({ id: p, profile: profile(p), llm: llmFor(p) });
+
   return {
     llm,
+    llmFor,
     check,
     bus,
     approvals,
     db: createPgReservationDb(getSql()),
     homeAgents: {
-      ana: live(muse("ana"), "ana"),
-      luis: live(muse("luis"), "luis"),
-      sofi: live(createClaudeHomeAgent({ id: "sofi", profile: profile("sofi"), llm }), "sofi"),
+      ana: live(home("ana"), "ana"),
+      luis: live(home("luis"), "luis"),
+      sofi: live(home("sofi"), "sofi"),
     },
   };
 }
