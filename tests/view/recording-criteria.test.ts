@@ -21,6 +21,7 @@ test.each([
   ["sin aprobación", (e: BusEvent[]) => e.filter((x) => x.kind !== "approval_requested"), /aprobaci/],
   ["un solo bloqueo", (e: BusEvent[]) => e.slice(0, e.findIndex((x) => x.kind === "blocked")).concat(e.slice(e.findIndex((x) => x.kind === "blocked") + 1)), /bloque/],
   ["fallback", (e: BusEvent[]) => [ev("home_agent", { usedFallback: true }), ...e], /fallback/],
+  ["notario de respaldo", (e: BusEvent[]) => e.map((x) => (x.kind === "summary" ? { ...x, data: { ...x.data, usedFallback: true } } : x)), /notario/],
   ["sin verificación", (e: BusEvent[]) => e.map((x) => (x.kind === "summary" ? { ...x, data: { text: "Reserva lista por $90" } } : x)), /verific/],
 ])("falla: %s", (_n, mutate, re) => {
   expect(checkRecording(mutate(good())).join(" ")).toMatch(re);

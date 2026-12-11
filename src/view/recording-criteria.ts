@@ -13,5 +13,6 @@ export function checkRecording(events: BusEvent[]): string[] {
   if (events.filter((e) => e.kind === "blocked").length !== 2) why.push("no hubo exactamente 2 bloqueos");
   if (events.some((e) => e.kind === "home_agent" && (e.data as { usedFallback?: boolean }).usedFallback)) why.push("se usó el fallback");
   if (!/verific/i.test(state.summary ?? "")) why.push("el resumen no menciona la verificación");
+  if (events.some((e) => e.kind === "summary" && (e.data as { usedFallback?: boolean }).usedFallback)) why.push("el resumen lo escribió el respaldo del notario, no el modelo");
   return why;
 }
