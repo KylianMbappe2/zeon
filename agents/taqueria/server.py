@@ -8,9 +8,15 @@ from graph import respond
 MAX_BODY = 64 * 1024
 
 
+def _no_constants(name: str):
+    raise ValueError(f"{name} no es un número válido")
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 5  # seconds per socket read: a stalled client cannot hold a thread forever
+
     def _send(self, code: int, payload: dict) -> None:
-        data = json.dumps(payload).encode()
+        data = json.dumps(payload, allow_nan=False).encode()
         self.send_response(code)
         self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(data)))
@@ -26,11 +32,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path != "/respond":
             return self._send(404, {"error": "not found"})
-        size = int(self.headers.get("content-length") or 0)
+        try:
+            size = int(self.headers.get("content-length") or 0)
+        except ValueError:
+            return self._send(400, {"error": "bad size"})
         if size <= 0 or size > MAX_BODY:
             return self._send(413 if size > MAX_BODY else 400, {"error": "bad size"})
         try:
-            msg = json.loads(self.rfile.read(size))
+            msg = json.loads(self.rfile.read(size), parse_constant=_no_constants)
             if not isinstance(msg, dict):
                 raise ValueError("not an object")
             self._send(200, respond(msg))
