@@ -1,11 +1,11 @@
 export function SummaryPanel({ summary, blocked }: { summary: string; blocked: number }) {
   return (
-    <section className="rounded-md border border-line p-4" aria-labelledby="summary-title">
-      <h3 id="summary-title" className="text-sm font-semibold tracking-wide text-ink-3 uppercase">
+    <section className="shrink-0 border border-line-strong p-5" aria-labelledby="summary-title">
+      <h3 id="summary-title" className="label-caps text-ink-3">
         📜 Bitácora del notario
       </h3>
-      <p className="mt-2 font-serif text-xl leading-snug">{summary}</p>
-      <p className="mt-3 text-sm text-ink-2">🛂 {blocked} intento(s) bloqueado(s) en la puerta.</p>
+      <p className="mt-4 text-xl leading-snug">{summary}</p>
+      <p className="mt-5 border-t border-line pt-3 font-mono text-xs text-ink-2">🛂 {blocked} intento(s) bloqueado(s) en la puerta.</p>
     </section>
   );
 }

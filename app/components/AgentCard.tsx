@@ -6,16 +6,14 @@ const STATUS: Record<AgentView["status"], string> = { idle: "en espera", thinkin
 export function AgentCard({ agent }: { agent: AgentView }) {
   const active = agent.status === "thinking";
   return (
-    <li className={`rounded-md border px-3 py-2.5 transition-colors ${active ? "border-navy bg-sheet" : "border-line"}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-serif text-lg">{agent.owner}</span>
-        <span className="rounded-sm border border-line-strong px-1.5 py-px text-xs font-semibold tracking-wide text-ink-2 uppercase">
-          {VENDOR[agent.vendor]}
-        </span>
+    <li className={`border-l-2 py-3 pr-1 pl-3 transition-colors ${active ? "border-l-ink bg-surface" : "border-l-transparent"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-base font-medium">{agent.owner}</span>
+        <span className="label-caps border border-line-strong px-1.5 py-0.5 text-ink-2">{VENDOR[agent.vendor]}</span>
       </div>
-      <p className="mt-0.5 text-sm text-ink-3">
-        {agent.kind === "business" ? "negocio" : "persona"} · <span className={active ? "font-medium text-navy" : ""}>{STATUS[agent.status]}</span>
-        {agent.usedFallback && <span className="font-medium text-brass"> · usó respaldo</span>}
+      <p className="mt-1 font-mono text-xs text-ink-3">
+        {agent.kind === "business" ? "negocio" : "persona"} · <span className={active ? "text-ink" : ""}>{STATUS[agent.status]}</span>
+        {agent.usedFallback && <span className="text-ink-2"> · usó respaldo</span>}
       </p>
     </li>
   );

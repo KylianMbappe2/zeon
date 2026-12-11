@@ -1,25 +1,40 @@
 @import "tailwindcss";
 
-/* Consular paper: cream sheet, navy ink, red stamp for denials, green seal for approvals. Depth = borders only. */
+/* Mission console: near-black, white to grey for structure, one signal orange only for what needs the human
+   (blocks, questions, errors). Depth = hairline borders only. */
 @theme {
-  --color-paper: #f6f1e7;
-  --color-sheet: #fbf8f1;
-  --color-ink: #1c2433;
-  --color-ink-2: #434c5e;
-  --color-ink-3: #5a6272;
-  --color-line: rgb(28 36 51 / 0.12);
-  --color-line-strong: rgb(28 36 51 / 0.26);
-  --color-navy: #1f3a5f;
-  --color-stamp: #a8231b;
-  --color-seal: #2b6339;
-  --color-brass: #7a5d12;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --color-bg: #050505;
+  --color-surface: #0e0e0f;
+  --color-ink: #f4f4f5;
+  --color-ink-2: #b4b4ba;
+  --color-ink-3: #8b8b93;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-line-strong: rgb(255 255 255 / 0.24);
+  --color-signal: #ff6a3d;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Section and field labels. */
+@utility label-caps {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }

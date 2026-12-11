@@ -56,26 +56,26 @@ export default function Home() {
 
   const agents = Object.entries(view.agents);
   return (
-    <main className="mx-auto flex max-w-[1600px] flex-col gap-6 p-6 lg:h-screen">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+    <main className="mx-auto flex min-h-screen max-w-[1600px] flex-col px-6 lg:h-screen lg:px-10">
+      <header className="flex flex-wrap items-center justify-between gap-6 border-b border-line py-6">
         <div>
-          <h1 className="font-serif text-4xl">Embajada</h1>
-          <p className="mt-1 max-w-2xl text-ink-2">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
+          <h1 className="text-2xl font-medium tracking-[0.32em] uppercase">Embajada</h1>
+          <p className="mt-2 max-w-2xl text-sm text-ink-3">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
         </div>
         <Controls mode={mode} running={running} onMode={setMode} onStart={start} />
       </header>
       {notice && (
-        <p role="alert" className="rounded-md border border-stamp px-4 py-2 text-stamp">
+        <p role="alert" className="mt-4 border border-signal px-4 py-3 text-sm text-signal">
           {notice}
         </p>
       )}
-      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[260px_1fr_360px]">
-        <section aria-labelledby="agents-title" className="min-h-0">
-          <h2 id="agents-title" className="mb-3 text-sm font-semibold tracking-wide text-ink-3 uppercase">
+      <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[260px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
+        <section aria-labelledby="agents-title" className="min-h-0 overflow-y-auto py-6 lg:pr-8">
+          <h2 id="agents-title" className="mb-4 label-caps text-ink-3">
             Agentes
           </h2>
           {agents.length ? (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-line border-y border-line">
               {agents.map(([id, a]) => (
                 <AgentCard key={id} agent={a} />
               ))}
@@ -84,20 +84,20 @@ export default function Home() {
             <p className="text-sm text-ink-3">Aparecerán al iniciar.</p>
           )}
         </section>
-        <section aria-labelledby="timeline-title" className="min-h-0 overflow-y-auto pr-1">
-          <h2 id="timeline-title" className="mb-3 text-sm font-semibold tracking-wide text-ink-3 uppercase">
-            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-stamp normal-case">· 🛂 {view.blockedCount} bloqueado(s)</span>}
+        <section aria-labelledby="timeline-title" className="relative min-h-0 overflow-y-auto py-6 lg:px-8">
+          <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">
+            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-signal">· 🛂 {view.blockedCount} bloqueado(s)</span>}
           </h2>
           <Timeline items={view.timeline} agents={view.agents} />
         </section>
-        <section aria-labelledby="you-title" className="flex min-h-0 flex-col gap-4">
-          <h2 id="you-title" className="text-sm font-semibold tracking-wide text-ink-3 uppercase">
+        <section aria-labelledby="you-title" className="flex min-h-0 flex-col gap-6 overflow-y-auto py-6 lg:pl-8">
+          <h2 id="you-title" className="-mb-2 label-caps text-ink-3">
             Tú (Ana)
           </h2>
           {view.pendingApproval ? (
             <ApprovalCard approval={view.pendingApproval} replay={mode === "replay"} onAnswer={answer} />
           ) : (
-            !view.summary && <p className="text-ink-2">Tu embajada actúa sola cuando está segura. Si hace falta, te preguntará aquí.</p>
+            !view.summary && <p className="text-sm leading-relaxed text-ink-2">Tu embajada actúa sola cuando está segura. Si hace falta, te preguntará aquí.</p>
           )}
           {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}
         </section>

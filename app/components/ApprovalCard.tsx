@@ -17,17 +17,17 @@ export function ApprovalCard({
     heading.current?.focus();
   }, [approval.id]);
   return (
-    <section className="rounded-md border-2 border-navy bg-sheet p-4" aria-labelledby="approval-title">
-      <h3 id="approval-title" ref={heading} tabIndex={-1} className="font-serif text-xl outline-none">
+    <section className="shrink-0 border border-signal bg-surface p-5" aria-labelledby="approval-title">
+      <h3 id="approval-title" ref={heading} tabIndex={-1} className="label-caps text-signal outline-none">
         Tu embajada te pregunta
       </h3>
-      <p className="mt-2 text-base">{approval.question}</p>
-      <div className="mt-4 flex gap-3">
+      <p className="mt-4 text-lg leading-snug">{approval.question}</p>
+      <div className="mt-6 flex flex-wrap gap-3">
         <button
           type="button"
           disabled={replay}
           onClick={() => onAnswer(true)}
-          className="rounded-md border border-seal px-4 py-2 font-medium text-seal hover:bg-seal hover:text-sheet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50"
+          className="label-caps border border-line-strong px-4 py-3 text-ink enabled:hover:border-ink disabled:opacity-50"
         >
           Sí{approval.amountPerPerson !== undefined && `, acepto $${approval.amountPerPerson}`}
         </button>
@@ -35,12 +35,12 @@ export function ApprovalCard({
           type="button"
           disabled={replay}
           onClick={() => onAnswer(false)}
-          className="rounded-md bg-navy px-4 py-2 font-medium text-sheet hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50"
+          className="label-caps border border-ink bg-ink px-6 py-3 text-bg enabled:hover:bg-ink-2 disabled:opacity-50"
         >
           No
         </button>
       </div>
-      {replay && <p className="mt-2 text-sm text-ink-3">Repetición: la respuesta viene de la grabación.</p>}
+      {replay && <p className="mt-3 text-sm text-ink-3">Repetición: la respuesta viene de la grabación.</p>}
     </section>
   );
 }
