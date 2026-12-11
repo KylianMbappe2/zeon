@@ -85,11 +85,6 @@ export class Embassy {
       .compile({ checkpointer: new MemorySaver() });
   }
 
-  /** The compiled graphs, to draw them. */
-  graphs() {
-    return { recibir: this.receiveGraph, decidir: this.decideGraph };
-  }
-
   get id(): AgentId {
     return this.deps.card.id;
   }

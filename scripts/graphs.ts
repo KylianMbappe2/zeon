@@ -7,6 +7,7 @@ import { createReservationDb } from "../src/core/specialists/verifier";
 import { runTacos, scriptedHomeAgents } from "../src/scenario/tacos";
 import type { Llm } from "../src/llm/claude";
 
+// shortcut: grabs graphs by patching compile and relies on build order (first embassy's two, dinner last); extract a dinner builder if this order ever changes.
 type Compiled = { getGraphAsync(): Promise<{ drawMermaid(): string }> };
 const compiled: Compiled[] = [];
 const compile = StateGraph.prototype.compile;

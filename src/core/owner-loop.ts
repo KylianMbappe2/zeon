@@ -5,10 +5,10 @@ import type { ApprovalGate } from "./approvals";
 export type OwnerQuestion = Parameters<ApprovalGate["request"]>[0];
 type Out = { __interrupt__?: { value: OwnerQuestion }[] };
 
-/** Runs a graph with `interrupt()` nodes: each pause goes to `ask`, and its answer resumes the same thread. */
 /** Runs `fn` outside any running graph, so a graph started from inside a node is its own run, not a subgraph of it. */
 export const standalone = <T>(fn: () => Promise<T>): Promise<T> => AsyncLocalStorageProviderSingleton.runWithConfig({}, fn, true);
 
+/** Runs a graph with `interrupt()` nodes: each pause goes to `ask`, and its answer resumes the same thread. */
 export async function runUntilDone<O>(
   graph: { invoke(input: unknown, config: { configurable: { thread_id: string } }): Promise<unknown> },
   input: unknown,
