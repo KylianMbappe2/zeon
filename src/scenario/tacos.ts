@@ -1,9 +1,10 @@
-import { Annotation, Command, END, interrupt, MemorySaver, START, StateGraph } from "@langchain/langgraph";
+import { Annotation, END, interrupt, MemorySaver, START, StateGraph } from "@langchain/langgraph";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { createScriptedAgent, extractJson, type HomeAgent } from "../adapters/home-agent";
 import type { ApprovalGate } from "../core/approvals";
 import type { Bus } from "../core/bus";
+import { runUntilDone } from "../core/owner-loop";
 import { Embassy } from "../core/embassy";
 import type { InjectionCheck } from "../core/gatekeeper";
 import { createIdentity, signMessage } from "../core/identity";
@@ -282,12 +283,6 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
   });
 
   // The owner question is a graph interrupt: ask the human, then resume the graph with the answer.
-  const cfg = { configurable: { thread_id: taskId } };
-  let input: Parameters<typeof graph.invoke>[0] = {};
-  for (;;) {
-    const out = (await graph.invoke(input, cfg)) as S & { __interrupt__?: { value: Pending }[] };
-    const asking = out.__interrupt__?.[0];
-    if (!asking) return out.result;
-    input = new Command({ resume: await approvals.request(asking.value) }) as typeof input;
-  }
+  const out = await runUntilDone<S>(graph, {}, taskId, (value) => approvals.request(value));
+  return out.result;
 }
