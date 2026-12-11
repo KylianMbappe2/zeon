@@ -1,0 +1,57 @@
+# Zeon · Embajada
+
+**La barrera neutral que te protege y negocia por ti, uses el agente que uses.**
+
+## El problema
+
+Pronto todos tendremos un agente, y esos agentes van a hablar entre sí todo el día. Algunos te van a vender y otros te van a intentar estafar. Las empresas ya tienen barreras para protegerse de los agentes. Las personas no.
+
+## Qué hace
+
+En la demo, los agentes de Ana, Luis y Sofi organizan una cena barata:
+
+1. **Negocian la cena.** Sus embajadas comparten solo horarios libres y acuerdan viernes a las 8, tacos, máximo $300 por persona.
+2. **Bloquea en la puerta** los mensajes con manipulación o que piden datos de pago. Uno viene de un desconocido; otro se hace pasar por la taquería con una firma falsa.
+3. **Pregunta a la dueña cuando pasa su límite.** La taquería pide $350 y Ana decide con un toque: no.
+4. **Contraoferta** sin revelar el límite de Ana.
+5. **Verifica la reserva** y el notario deja la **bitácora** en una línea.
+
+El precio final varía: la Repetición cierra en $270 y una corrida en vivo cerró en $280. Todo el dinero es simulado.
+
+## Por qué es de uso personal
+
+El agente actúa por ti cuando está seguro y te pregunta cuando no. Y protege tus datos: comparte tus horarios libres, nunca tu perfil completo, y pagar o compartir datos de pago siempre pasa por ti.
+
+## Cómo se ve
+
+Una sola pantalla muestra quién habla con quién, qué se bloqueó y por qué, y la probabilidad detrás de cada decisión.
+
+- **Repetición:** reproduce una corrida grabada. No necesita red, credenciales ni Docker.
+- **En vivo:** los agentes piensan con Claude Code en tu propia cuenta o suscripción, sin API de pago. Si existe el login de Muse, Ana y Luis lo usan; si no, usan Claude.
+
+## Stack
+
+Next.js 16 · TypeScript · Postgres en Docker · Claude Code
+
+## Cómo correrlo
+
+Requisitos: Node 22, pnpm y Docker.
+
+```bash
+pnpm i
+pnpm db:up   # Postgres 17 en Docker; el esquema está en db/init.sql
+```
+
+Crea `.env.local`:
+
+```bash
+DATABASE_URL=postgres://zeon:zeon@localhost:5432/zeon
+```
+
+Para el modo En vivo, instala `claude` e inicia sesión con tu cuenta. Luego:
+
+```bash
+pnpm dev
+```
+
+Abre <http://127.0.0.1:3000>, elige un modo y pulsa **Iniciar**.
