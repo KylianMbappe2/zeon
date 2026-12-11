@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Bus } from "../../src/core/bus";
 import type { Llm } from "../../src/llm/claude";
@@ -38,6 +38,22 @@ describe("buildLiveDeps", () => {
     expect(t).toHaveLength(1);
     expect(t[0]).toMatchObject({ actor: "luis", data: { text: "hola" } });
     expect(systems[0]).toBe(`base\n\n${THINK}`);
+  });
+
+  it("logs the failure reason to the server log and rethrows", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const err = new Error("boom");
+      const deps = buildLiveDeps(new Bus(), {
+        museAuthExists: () => false,
+        llmFactory: () => ({ structured: () => Promise.reject(err) }) satisfies Llm,
+      });
+      await expect(deps.llmFor!("luis").structured({ system: "s", user: "u", schema: z.any() })).rejects.toBe(err);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toMatch(/luis.*boom/);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("builds one runtime per person", () => {

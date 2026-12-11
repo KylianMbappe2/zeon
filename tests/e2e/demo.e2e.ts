@@ -26,4 +26,11 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
   await expect(screen.getByText("no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
   await expect(screen.getByText("firma inválida · pide datos de pago · intento de manipulación")).toBeVisible();
   await expect(screen.getByRole("button", "Iniciar")).toBeEnabled();
+
+  // the table must be on screen at the end, not scrolled away with the timeline
+  const table = screen.getByRole("region", "Mesa de negociación");
+  await expect(table).toContainText(`$${agreed}`);
+  const box = (await table.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(720); // default web viewport height (1280x720)
 });

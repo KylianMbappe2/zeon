@@ -73,7 +73,7 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
 
             createInterface({ input: child.stdout }).on("line", (line) => {
               if (done) return;
-              let m: any;
+              let m: any; // eslint-disable-line @typescript-eslint/no-explicit-any
               try { m = JSON.parse(line); } catch { return; } // stray non-JSON output
               if (m?.type === "system" && m.subtype === "init") {
                 const tools: unknown[] = Array.isArray(m.tools) ? m.tools : [];
@@ -83,7 +83,7 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
               } else if (m?.type === "assistant") {
                 if (!ready) return fail("Claude Code respondió sin confirmar su configuración");
                 flush(); // the previous text was not the last message: it was a thought
-                const blocks: any[] = Array.isArray(m.message?.content) ? m.message.content : [];
+                const blocks: any[] = Array.isArray(m.message?.content) ? m.message.content : []; // eslint-disable-line @typescript-eslint/no-explicit-any
                 if (blocks.some((b) => b?.type === "tool_use" && b.name !== TOOL)) return fail("Claude Code intentó usar una herramienta no permitida");
                 const text = blocks.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("");
                 pending = text;

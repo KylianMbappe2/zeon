@@ -23,7 +23,7 @@ export function NegotiationTable({ n, name }: { n: ViewState["negotiation"]; nam
               <span className="font-mono text-ink">${r.value}</span>
             </div>
             <div className="mt-1 h-1 bg-line" aria-hidden>
-              <div className={`h-full ${r.strong ? "bg-signal" : "bg-ink-3"}`} style={{ width: `${(r.value / max) * 100}%` }} />
+              <div className={`h-full ${r.strong ? "bg-ink" : "bg-ink-3"}`} style={{ width: `${(r.value / max) * 100}%` }} />
             </div>
           </div>
         ))}

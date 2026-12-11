@@ -41,7 +41,14 @@ export function buildLiveDeps(
     if (!llm) {
       const inner = factory((text) => bus.emit({ kind: "thinking", actor: p, data: { text } }));
       // the real model writes no thought unless asked
-      llm = { structured: (args) => inner.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }) };
+      llm = {
+        structured: (args) =>
+          inner.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }).catch((e: unknown) => {
+            // server log only: stderr may contain local paths, so it never goes to the bus or the screen
+            console.warn(`[claude-code] ${p}: ${e instanceof Error ? e.message : String(e)}`);
+            throw e;
+          }),
+      };
       runtimes.set(p, llm);
     }
     return llm;
