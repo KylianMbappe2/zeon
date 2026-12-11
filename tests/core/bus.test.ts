@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { Bus, replay, type BusEvent } from "../../src/core/bus";
+import { Bus, pace, replay, type BusEvent } from "../../src/core/bus";
 
 describe("Bus", () => {
   test("seq crece y events() guarda todo", () => {
@@ -28,4 +28,18 @@ test("replay respeta los huecos divididos entre speed", async () => {
   await replay([ev(1, 100), ev(2, 1100), ev(3, 1500)], (e) => seen.push(e.seq), { speed: 2, sleep });
   expect(seen).toEqual([1, 2, 3]);
   expect(sleep.mock.calls.map((c) => c[0])).toEqual([500, 200]);
+});
+
+describe("pace", () => {
+  const ev = (seq: number, at: number, kind: BusEvent["kind"] = "message"): BusEvent => ({ seq, at, kind, actor: "ana", data: {} });
+
+  test("estira huecos cortos, recorta los largos y respeta pausas por tipo", () => {
+    const out = pace([ev(1, 0), ev(2, 5), ev(3, 20_005), ev(4, 20_010, "approval_resolved")], {
+      minGap: 300,
+      maxGap: 2500,
+      before: { approval_resolved: 2000 },
+    });
+    expect(out.map((e) => e.at)).toEqual([0, 300, 2800, 4800]);
+    expect(out.map((e) => e.seq)).toEqual([1, 2, 3, 4]);
+  });
 });

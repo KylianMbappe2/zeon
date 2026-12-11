@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Bus, replay, type BusEvent } from "@/src/core/bus";
+import { Bus, pace, replay, type BusEvent } from "@/src/core/bus";
 import { getSql } from "@/src/db/client";
 import { saveRun } from "@/src/db/runs";
 import { endRun, tryStartRun } from "@/src/run-lock";
@@ -21,7 +21,7 @@ async function replayRun() {
   const events = JSON.parse(await readFile(join(process.cwd(), "recordings/demo.json"), "utf8")) as BusEvent[];
   const stream = new ReadableStream({
     async start(controller) {
-      await replay(events, (e) => controller.enqueue(sse(e)), { speed: 1 });
+      await replay(pace(events, { minGap: 350, maxGap: 2500, before: { approval_resolved: 2000 } }), (e) => controller.enqueue(sse(e)), { speed: 1 });
       controller.close();
     },
   });

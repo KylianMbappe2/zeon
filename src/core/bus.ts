@@ -57,3 +57,18 @@ export async function replay(
     onEvent(e);
   }
 }
+
+/** Re-times a recording for watching: no burst faster than minGap, no dead air longer than maxGap, and fixed pauses before some kinds. */
+export function pace(
+  events: BusEvent[],
+  opts: { minGap: number; maxGap: number; before?: Partial<Record<EventKind, number>> },
+): BusEvent[] {
+  let at = 0;
+  return events.map((e, i) => {
+    if (i > 0) {
+      const gap = Math.min(e.at - events[i - 1].at, opts.maxGap);
+      at += Math.max(gap, opts.minGap, opts.before?.[e.kind] ?? 0);
+    } else at = e.at;
+    return { ...e, at };
+  });
+}
