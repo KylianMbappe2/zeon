@@ -5,13 +5,13 @@ import type { AgentView, Tone, TimelineItem } from "@/src/view/view-state";
 import { DecisionChip } from "./DecisionChip";
 
 const TONE: Record<Tone, string> = {
-  propose: "border-l-ink-3",
-  counter: "border-l-ink-3 [border-left-style:dashed]",
-  accept: "border-l-ink",
-  reject: "border-l-signal [border-left-style:dashed]",
-  blocked: "border-l-signal bg-signal/5",
-  info: "border-l-line-strong",
-  thought: "border-l-line",
+  propose: "border-line bg-surface",
+  counter: "border-line bg-surface",
+  accept: "border-line-strong bg-surface",
+  reject: "border-dashed border-signal/60",
+  blocked: "border-signal bg-signal/5",
+  info: "border-line-strong bg-surface",
+  thought: "border-transparent",
 };
 const SPECIALIST: Record<string, string> = {
   negociador: "🤝 Negociador",
@@ -28,12 +28,12 @@ export function Timeline({ items, agents }: { items: TimelineItem[]; agents: Rec
   const name = (id: string) => agents[id]?.owner ?? id;
 
   if (items.length === 0) {
-    return <p className="border border-dashed border-line-strong px-6 py-16 text-center text-sm text-ink-2">Pulsa Iniciar para ver a los agentes negociar.</p>;
+    return <p className="rounded-xl border border-dashed border-line-strong px-6 py-16 text-center text-sm text-ink-2">Pulsa Iniciar para ver a los agentes negociar.</p>;
   }
   return (
-    <ol className="divide-y divide-line border-y border-line" aria-live="polite" aria-label="Línea de tiempo">
+    <ol className="space-y-2" aria-live="polite" aria-label="Línea de tiempo">
       {items.map((it, i) => (
-        <li key={it.seq} ref={i === items.length - 1 ? end : undefined} className={`border-l-2 py-4 pr-2 pl-4 ${TONE[it.tone]}`}>
+        <li key={it.seq} ref={i === items.length - 1 ? end : undefined} className={`rounded-xl border px-4 py-3 ${TONE[it.tone]}`}>
           <div className="flex items-center gap-2 font-mono text-xs tracking-wider text-ink-3 uppercase">
             <span aria-hidden>{it.icon}</span>
             <span className="text-ink">{name(it.from)}</span>
@@ -44,10 +44,10 @@ export function Timeline({ items, agents }: { items: TimelineItem[]; agents: Rec
                 <span className="text-ink">{name(it.to)}</span>
               </>
             )}
-            {it.specialist && <span className="ml-auto border border-line px-2 py-0.5 text-ink-2">{SPECIALIST[it.specialist] ?? it.specialist}</span>}
+            {it.specialist && <span className="ml-auto rounded-full border border-line px-2.5 py-0.5 text-ink-2">{SPECIALIST[it.specialist] ?? it.specialist}</span>}
           </div>
           <p className={it.tone === "thought" ? "mt-2 text-sm text-ink-3 italic" : "mt-2 text-base"}>
-            {it.tone === "blocked" && <span className="label-caps mr-3 inline-block border border-signal px-1.5 py-0.5 font-bold text-signal">DENEGADO</span>}
+            {it.tone === "blocked" && <span className="label-caps mr-3 inline-block rounded-md border border-signal px-1.5 py-0.5 font-bold text-signal">DENEGADO</span>}
             {it.tone === "blocked" && " "}
             {it.title}
           </p>

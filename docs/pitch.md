@@ -12,6 +12,8 @@
 
 Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue hablando.
 
+Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero → Ana decide → negociar → verificar). Cada paso se enciende cuando empieza y muestra su resultado al terminar. Si te pierdes, señala el paso encendido; abajo está el detalle.
+
 | Qué pasa en pantalla | Qué decir |
 |---|---|
 | Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"💭 … piensa\"). La taquería tiene su propio agente, hecho con LangGraph en Python, y negocia por la misma embajada. Y hay un spammer." |

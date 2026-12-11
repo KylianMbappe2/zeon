@@ -9,6 +9,7 @@ import { Controls, type Mode } from "./components/Controls";
 import { NegotiationTable } from "./components/NegotiationTable";
 import { SummaryPanel } from "./components/SummaryPanel";
 import { Timeline } from "./components/Timeline";
+import { Workflow } from "./components/Workflow";
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("live");
@@ -66,17 +67,20 @@ export default function Home() {
         <Controls mode={mode} running={running} onMode={setMode} onStart={start} />
       </header>
       {notice && (
-        <p role="alert" className="mt-4 border border-signal px-4 py-3 text-sm text-signal">
+        <p role="alert" className="mt-4 rounded-lg border border-signal px-4 py-3 text-sm text-signal">
           {notice}
         </p>
       )}
+      <div className="shrink-0 border-b border-line py-4">
+        <Workflow steps={view.steps} />
+      </div>
       <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[260px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
         <section aria-labelledby="agents-title" className="min-h-0 overflow-y-auto py-6 lg:pr-8">
           <h2 id="agents-title" className="mb-4 label-caps text-ink-3">
             Agentes
           </h2>
           {agents.length ? (
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className="space-y-2">
               {agents.map(([id, a]) => (
                 <AgentCard key={id} agent={a} />
               ))}

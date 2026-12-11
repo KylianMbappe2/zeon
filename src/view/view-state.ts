@@ -26,6 +26,15 @@ export interface AgentView {
   usedFallback: boolean;
 }
 
+export interface Step {
+  id: string;
+  icon: string;
+  title: string;
+  status: "todo" | "now" | "done";
+  result?: string;
+  alert?: boolean; // needs the human, or the portero caught something
+}
+
 export interface ViewState {
   agents: Record<AgentId, AgentView>;
   timeline: TimelineItem[];
@@ -34,6 +43,32 @@ export interface ViewState {
   blockedCount: number;
   finished: boolean;
   negotiation: { asked?: number; limit?: number; offers: number[]; agreed?: number; verified: boolean };
+  steps: Step[];
+}
+
+interface Progress {
+  asked: boolean;
+  plan?: string;
+  booking: boolean;
+  answer?: string;
+}
+
+/** The dinner as 7 steps, so the story reads at a glance; the timeline keeps the detail. */
+function workflow(s: ViewState, f: Progress): Step[] {
+  const n = s.negotiation;
+  const b = s.blockedCount;
+  const steps: (Omit<Step, "status"> & { done: boolean })[] = [
+    { id: "pedido", icon: "🗣️", title: "Ana pide un plan", done: f.asked },
+    { id: "horario", icon: "📅", title: "Acordar horario", done: f.booking, result: f.booking ? f.plan : undefined },
+    { id: "mesa", icon: "🍽️", title: "Pedir mesa", done: n.asked !== undefined, result: n.asked !== undefined ? `Piden $${n.asked}` : undefined },
+    { id: "portero", icon: "🛂", title: "Portero", done: b > 0 || f.answer !== undefined, result: b > 0 || f.answer ? `${b} ${b === 1 ? "bloqueado" : "bloqueados"}` : undefined, alert: b > 0 },
+    { id: "decide", icon: "✋", title: "Ana decide", done: f.answer !== undefined, result: f.answer ?? (s.pendingApproval ? "Te pregunta" : undefined), alert: Boolean(s.pendingApproval) },
+    { id: "negocia", icon: "🤝", title: "Negociar", done: n.agreed !== undefined, result: n.agreed !== undefined ? `Acuerdo $${n.agreed}` : n.offers.length ? `Ofrece $${n.offers.at(-1)}` : undefined },
+    { id: "verifica", icon: "✅", title: "Verificar", done: n.verified, result: n.verified ? "Reserva verificada" : undefined },
+  ];
+  const started = Object.keys(s.agents).length > 0;
+  const now = s.finished || !started ? -1 : steps.findLastIndex((p) => p.done) + 1;
+  return steps.map(({ done, ...p }, i) => ({ ...p, status: done ? "done" : i === now ? "now" : "todo" }));
 }
 
 const REASONS: Record<string, string> = {
@@ -73,7 +108,8 @@ function messageTitle(type: string, topic: string, b: Body, human: boolean): { t
 }
 
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false } };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, steps: [] };
+  const f: Progress = { asked: false, booking: false };
   const push = (item: Omit<TimelineItem, "seq">, e: BusEvent) => s.timeline.push({ seq: e.seq, ...item });
   const lastMessage = (actor: AgentId, free: "specialist" | "decision") => s.timeline.findLast((i) => i.actor === actor && i.isMessage && !i[free]);
 
@@ -100,6 +136,9 @@ export function reduceEvents(events: BusEvent[]): ViewState {
           else if (d.type === "counter") n.offers.push(price);
           else if (d.type === "accept") n.agreed = price;
         }
+        if (d.human) f.asked = true;
+        if (d.topic === "schedule" && d.type === "propose" && d.body?.slot) f.plan = `${dayTime(d.body.slot)} · ${d.body.place}`;
+        if (d.topic === "reservation" && d.type === "request") f.booking = true;
         const icon = d.human ? "🗣️" : (TOPIC_ICON[d.topic] ?? "💬");
         push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.from, to: d.human ? undefined : d.to, title, detail, isMessage: !d.human }, e);
         break;
@@ -131,6 +170,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "approval_resolved":
         s.pendingApproval = null;
+        f.answer = d.byTimeout ? "Sin respuesta" : d.approved ? "Dijo que sí" : "Dijo que no";
         push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "✋", from: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Ana dijo que sí" : "Ana dijo que no" }, e);
         break;
       case "home_agent":
@@ -158,5 +198,6 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       if (last && s.agents[last.actor]) s.agents[last.actor].status = "thinking";
     }
   }
+  s.steps = workflow(s, f);
   return s;
 }

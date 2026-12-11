@@ -6,10 +6,10 @@ const STATUS: Record<AgentView["status"], string> = { idle: "en espera", thinkin
 export function AgentCard({ agent }: { agent: AgentView }) {
   const active = agent.status === "thinking";
   return (
-    <li className={`border-l-2 py-3 pr-1 pl-3 transition-colors ${active ? "border-l-ink bg-surface" : "border-l-transparent"}`}>
+    <li className={`rounded-xl border px-3 py-3 transition-colors ${active ? "border-ink bg-surface" : "border-line"}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-base font-medium">{agent.owner}</span>
-        <span className="label-caps border border-line-strong px-1.5 py-0.5 text-ink-2">{VENDOR[agent.vendor]}</span>
+        <span className="label-caps shrink-0 rounded-md border border-line-strong px-1.5 py-0.5 whitespace-nowrap text-ink-2">{VENDOR[agent.vendor]}</span>
       </div>
       <p className="mt-1 font-mono text-xs text-ink-3">
         {agent.kind === "business" ? "negocio" : "persona"} · <span className={active ? "text-ink" : ""}>{STATUS[agent.status]}</span>

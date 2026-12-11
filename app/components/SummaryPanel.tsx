@@ -1,6 +1,6 @@
 export function SummaryPanel({ summary, blocked }: { summary: string; blocked: number }) {
   return (
-    <section className="shrink-0 border border-line-strong p-5" aria-labelledby="summary-title">
+    <section className="shrink-0 rounded-xl border border-line-strong p-5" aria-labelledby="summary-title">
       <h3 id="summary-title" className="label-caps text-ink-3">
         📜 Bitácora del notario
       </h3>

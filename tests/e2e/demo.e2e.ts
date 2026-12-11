@@ -27,6 +27,11 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
   await expect(screen.getByText("firma inválida · pide datos de pago · intento de manipulación")).toBeVisible();
   await expect(screen.getByRole("button", "Iniciar")).toBeEnabled();
 
+  // the 7-step flow at the top ends with every step done
+  const flow = screen.getByRole("list", "Flujo de la cena");
+  await expect(flow).toContainText("Reserva verificada");
+  await expect(flow).toContainText(`Acuerdo $${agreed}`);
+
   // the table must be on screen at the end, not scrolled away with the timeline
   const table = screen.getByRole("region", "Mesa de negociación");
   await expect(table).toContainText(`$${agreed}`);

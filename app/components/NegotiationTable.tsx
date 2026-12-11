@@ -8,7 +8,7 @@ export function NegotiationTable({ n, name }: { n: ViewState["negotiation"]; nam
   if (n.agreed !== undefined) rows.push({ label: "Acuerdo", value: n.agreed, note: n.verified ? "✓ verificado" : undefined, strong: true });
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <section aria-labelledby="mesa-title" className="border border-line bg-surface p-4">
+    <section aria-labelledby="mesa-title" className="rounded-xl border border-line bg-surface p-4">
       <h3 id="mesa-title" className="mb-3 label-caps text-ink-3">
         Mesa de negociación
       </h3>
@@ -22,7 +22,7 @@ export function NegotiationTable({ n, name }: { n: ViewState["negotiation"]; nam
               </span>
               <span className="font-mono text-ink">${r.value}</span>
             </div>
-            <div className="mt-1 h-1 bg-line" aria-hidden>
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
               <div className={`h-full ${r.strong ? "bg-ink" : "bg-ink-3"}`} style={{ width: `${(r.value / max) * 100}%` }} />
             </div>
           </div>

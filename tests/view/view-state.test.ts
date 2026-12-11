@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { BusEvent, EventKind } from "../../src/core/bus";
 import { reduceEvents } from "../../src/view/view-state";
@@ -120,5 +121,27 @@ describe("pensamientos y mesa de negociación", () => {
     const s = reduceEvents([roster]);
     expect(s.negotiation.offers).toEqual([]);
     expect(s.negotiation.asked).toBeUndefined();
+  });
+});
+
+describe("el flujo de 7 pasos", () => {
+  const demo = JSON.parse(readFileSync("recordings/demo.json", "utf8")) as BusEvent[];
+  const upTo = (kind: EventKind) => demo.slice(0, demo.findIndex((e) => e.kind === kind) + 1);
+  const status = (s: ReturnType<typeof reduceEvents>) => s.steps.map((p) => p.status).join(" ");
+
+  test("antes de iniciar todo está pendiente", () => {
+    expect(status(reduceEvents([]))).toBe("todo todo todo todo todo todo todo");
+  });
+
+  test("al preguntarle a Ana, su paso está activo y en alerta", () => {
+    const s = reduceEvents(upTo("approval_requested"));
+    expect(status(s)).toBe("done done done done now todo todo");
+    expect(s.steps[4]).toMatchObject({ id: "decide", alert: true });
+  });
+
+  test("la repetición completa termina con cada paso hecho y su resultado", () => {
+    const s = reduceEvents(demo);
+    expect(status(s)).toBe("done done done done done done done");
+    expect(s.steps.map((p) => p.result)).toEqual([undefined, "Viernes 8pm · tacos", "Piden $350", "2 bloqueados", "Dijo que no", `Acuerdo $${s.negotiation.agreed}`, "Reserva verificada"]);
   });
 });
