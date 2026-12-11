@@ -47,13 +47,17 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
         );
         try {
           return await new Promise<T>((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error(`Claude Code superó el tiempo máximo (${timeoutMs} ms)`)), timeoutMs);
+            const timer = setTimeout(() => fail(`Claude Code superó el tiempo máximo (${timeoutMs} ms)`), timeoutMs);
             let bytes = 0;
             let pending = "";
             let ready = false;
             let done = false;
             let errTail = "";
-            child.stderr.on("data", (b: Buffer) => { errTail = (errTail + b).slice(-1000); }); // keep draining
+            child.stderr.setEncoding("utf8"); // the decoder keeps characters split across chunks whole
+            child.stderr.on("data", (c: string) => {
+              errTail = (errTail + c).slice(-1000); // keep draining
+              if (/^[\udc00-\udfff]/.test(errTail)) errTail = errTail.slice(1); // do not start on half an emoji
+            });
             const flush = () => {
               const text = pending.trim().slice(0, MAX_THOUGHT);
               pending = "";
@@ -87,6 +91,7 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
                 if (blocks.some((b) => b?.type === "tool_use" && b.name !== TOOL)) return fail("Claude Code intentó usar una herramienta no permitida");
                 const text = blocks.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("");
                 pending = text;
+                if (blocks.some((b) => b?.type === "tool_use")) flush(); // the answer comes in this message: the text is a thought
               } else if (m?.type === "result") {
                 if (!ready || m.is_error === true || m.subtype !== "success") return fail(`Claude Code falló (${m.subtype ?? "sin subtipo"})`);
                 done = true;
