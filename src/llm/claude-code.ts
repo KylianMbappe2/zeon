@@ -30,19 +30,20 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
         const rules = join(tmp, "reglas.txt");
         await writeFile(rules, system, { mode: 0o600 });
         const env = { ...process.env };
-        delete env.ANTHROPIC_API_KEY;
-        delete env.ANTHROPIC_AUTH_TOKEN;
+        // Anything that could route the call to a paid API or another provider.
+        for (const k of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"]) delete env[k];
+        const { $schema: _omit, ...jsonSchema } = z.toJSONSchema(schema); // the CLI cannot resolve the $schema URL
         const child = spawn(
           opts.command ?? "claude",
           [
             ...(opts.args ?? []),
             "-p", "--output-format", "stream-json", "--verbose",
-            "--json-schema", JSON.stringify(z.toJSONSchema(schema)),
+            "--json-schema", JSON.stringify(jsonSchema),
             "--tools", "", "--strict-mcp-config", "--setting-sources", "",
             "--no-session-persistence", "--system-prompt-file", rules,
             "--model", opts.model ?? "sonnet",
           ],
-          { cwd: tmp, env, stdio: ["pipe", "pipe", "ignore"] },
+          { cwd: tmp, env, stdio: ["pipe", "pipe", "pipe"] },
         );
         try {
           return await new Promise<T>((resolve, reject) => {
@@ -50,15 +51,19 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
             let bytes = 0;
             let pending = "";
             let ready = false;
+            let done = false;
+            let errTail = "";
+            child.stderr.on("data", (b: Buffer) => { errTail = (errTail + b).slice(-1000); }); // keep draining
             const flush = () => {
               const text = pending.trim().slice(0, MAX_THOUGHT);
               pending = "";
-              if (text) opts.onThought?.(text);
+              if (!text) return;
+              try { opts.onThought?.(text); } catch { /* a bad callback must not stall the call */ }
             };
-            const fail = (msg: string) => reject(new Error(msg));
+            const fail = (msg: string) => { done = true; reject(new Error(msg)); };
 
             child.on("error", (e) => fail(`No se pudo iniciar Claude Code: ${e.message}`));
-            child.on("close", () => fail("Claude Code terminó sin dar una respuesta"));
+            child.on("close", () => fail(`Claude Code terminó sin dar una respuesta${errTail.trim() ? `: ${errTail.trim()}` : ""}`));
             child.stdin.on("error", () => {}); // a dead child surfaces through "error"/"close"
             child.stdin.end(user);
             child.stdout.on("data", (b: Buffer) => {
@@ -67,6 +72,7 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
             });
 
             createInterface({ input: child.stdout }).on("line", (line) => {
+              if (done) return;
               let m: any;
               try { m = JSON.parse(line); } catch { return; } // stray non-JSON output
               if (m?.type === "system" && m.subtype === "init") {
@@ -82,8 +88,8 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
                 const text = blocks.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("");
                 pending = text;
               } else if (m?.type === "result") {
-                flush();
                 if (!ready || m.is_error === true || m.subtype !== "success") return fail(`Claude Code falló (${m.subtype ?? "sin subtipo"})`);
+                done = true;
                 try { resolve(schema.parse(m.structured_output)); } catch (e) { reject(e); }
               }
             });

@@ -13,6 +13,7 @@ const say = (content) => out({ type: "assistant", message: { content } });
 const result = (extra) => out({ type: "result", subtype: "success", is_error: false, duration_ms: 1, ...extra });
 
 process.stdin.on("end", () => {
+  if (scenario === "stderr") { process.stderr.write("boom: schema invalido\n"); process.exit(1); }
   if (scenario === "hang") return setInterval(() => {}, 1000);
   process.stdout.write("aviso que no es json\n");
   if (scenario === "apikey") init("ANTHROPIC_API_KEY");
