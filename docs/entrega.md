@@ -11,9 +11,9 @@ Pronto todos tendremos un agente, y esos agentes van a hablar entre sí todo el 
 En la demo, los agentes de Ana, Luis y Sofi organizan una cena barata:
 
 1. **Negocian la cena.** Sus embajadas comparten solo horarios libres y acuerdan viernes a las 8, tacos, máximo $300 por persona.
-2. **Bloquea en la puerta** los mensajes con manipulación o que piden datos de pago. Uno es un agente de Hermes desconocido que pide la tarjeta; otro, un agente de Muse que dice ser la taquería con una firma falsa. Los dos intrusos están simulados (sus mensajes son guion) y la pantalla lo indica.
+2. **Bloquea en la puerta** los mensajes con manipulación o que piden datos de pago. Primero revisan reglas en código (firma, contacto, datos de pago); después, el subagente antispam lee el texto y lo etiqueta. Uno es un agente de Hermes desconocido que pide la tarjeta; otro, un agente de Muse que dice ser la taquería con una firma falsa. Los dos intrusos están simulados (sus mensajes son guion) y la pantalla lo indica.
 3. **Pregunta a la dueña cuando pasa su límite.** La taquería pide $350 y Ana decide con un toque: no.
-4. **Contraoferta** sin revelar el límite de Ana.
+4. **Contraoferta** sin revelar el límite de Ana: el subagente negociador redacta la oferta que el código ya calculó, y nunca ve el límite.
 5. **Verifica la reserva** y el notario deja la **bitácora** en una línea.
 
 El precio lo decide el código (90 % del límite de Ana: $270), así que la Repetición y las corridas en vivo cierran en $270. Todo el dinero es simulado.
@@ -22,12 +22,24 @@ El precio lo decide el código (90 % del límite de Ana: $270), así que la Repe
 
 El agente actúa por ti cuando está seguro y te pregunta cuando no. Y protege tus datos: comparte tus horarios libres, nunca tu perfil completo, y pagar o compartir datos de pago siempre pasa por ti.
 
-## Cómo se ve
+## Cómo se usa
 
 Una sola pantalla, en tres pilares (Hermes, tu embajada como chat, Muse), muestra quién habla con quién, qué se bloqueó y por qué, y la probabilidad detrás de cada decisión.
 
 - **Repetición:** reproduce una corrida grabada. No necesita red, credenciales ni Docker.
 - **En vivo:** cada persona tiene su propio agente y todos se hablan a través de la embajada. Ana usa Claude Code; Luis puede usar Hermes y Sofi Muse, cada uno con la cuenta de su dueño y sin API de pago. Si Hermes o Muse no están configurados, ese agente usa Claude (así salen en los videos), y la taquería usa su propio agente de LangGraph en Python; si fallan a media corrida, responde un respaldo determinista. El flujo corre sobre un grafo de LangGraph, cada embajada también es un grafo, y la pregunta a la dueña es una pausa del grafo que espera su respuesta.
+
+## Cómo usamos agentes de IA
+
+**En el producto.** Cada persona tiene su propio agente (Claude Code con su suscripción; Hermes o Muse si los configura) y todos se hablan a través de su embajada. La embajada es un firewall con dos subagentes:
+
+- **Subagente antispam** (Claude Haiku): es lo único que lee el texto que manda otro agente. No tiene herramientas y solo responde con etiquetas (limpio, spam, phishing, suplantación o inyección, y de qué trata), así que un texto malicioso no lo puede usar para actuar. Si falla, el mensaje se bloquea. Es el patrón *dual LLM* contra la inyección de instrucciones ([arXiv 2506.08837](https://arxiv.org/abs/2506.08837)).
+- **Subagente negociador** (Claude Sonnet): el código decide cuánto ofrecer y Claude solo redacta el mensaje. El modelo nunca ve el límite de Ana, así que no lo puede revelar (patrón OG-Narrator, [ACL 2024](https://arxiv.org/abs/2402.15813)).
+- **Generalista**: decide en código, sin modelo, a qué especialista va cada mensaje admitido. Si no hay uno claro, no improvisa.
+
+Cada decisión compara la probabilidad de que Ana diga que sí con un umbral que sube con el riesgo; pagar siempre le pregunta. Las salidas del modelo se validan con esquemas y tienen un respaldo determinista.
+
+**Al construirlo.** El proyecto se hizo con Claude Code: diseño y plan escritos primero, desarrollo guiado por pruebas (176 pruebas unitarias y una prueba de punta a punta en el navegador), revisiones independientes de cada tarea por otros agentes y corridas en vivo repetidas antes de cada grabación.
 
 ## Stack
 

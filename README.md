@@ -69,6 +69,8 @@ pnpm test      # sin Docker
 pnpm test:db   # con Docker
 pnpm test:e2e  # navegador, modo repetición; e2e pide Node ≥ 22.22.3 o 24
 pnpm tsx --env-file=.env.local scripts/run-console.ts   # demo por consola, con Docker
+pnpm tsx --env-file=.env.local scripts/live-check.ts 3  # 3 corridas en vivo: precio, tiempo, respaldos y criterios
+pnpm tsx --env-file=.env.local scripts/record-demo.ts   # regraba la Repetición (solo si la corrida cumple los criterios)
 ```
 
 En la consola, Ana responde "no" automáticamente.
