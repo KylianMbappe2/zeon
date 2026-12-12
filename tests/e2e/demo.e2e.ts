@@ -50,4 +50,8 @@ test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { ti
   expect(box.y + box.height).toBeLessThanOrEqual(720); // default web viewport height (1280x720)
   // the long conversation scrolls inside the chat; the page itself never grows past the screen into blank space
   expect(await browser.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720);
+  // on a phone the finished run still fits the width: nothing scrolls sideways
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(table).toContainText(`$${agreed}`);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
