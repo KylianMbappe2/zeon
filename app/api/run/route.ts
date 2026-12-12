@@ -13,15 +13,17 @@ const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
 const HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive" };
 
 export async function GET(req: Request) {
-  const mode = new URL(req.url).searchParams.get("mode") === "replay" ? "replay" : "live";
-  return mode === "replay" ? replayRun() : liveRun();
+  const params = new URL(req.url).searchParams;
+  const mode = params.get("mode") === "replay" ? "replay" : "live";
+  const speed = Math.min(2, Math.max(0.25, Number(params.get("speed")) || 1)); // replay only; clamped so a typo cannot stall or rush it
+  return mode === "replay" ? replayRun(speed) : liveRun();
 }
 
-async function replayRun() {
+async function replayRun(speed: number) {
   const events = JSON.parse(await readFile(join(process.cwd(), "recordings/demo.json"), "utf8")) as BusEvent[];
   const stream = new ReadableStream({
     async start(controller) {
-      await replay(pace(events, { minGap: 350, maxGap: 2500, before: { approval_resolved: 2000 } }), (e) => controller.enqueue(sse(e)), { speed: 1 });
+      await replay(pace(events, { minGap: 350, maxGap: 2500, before: { approval_resolved: 2000 } }), (e) => controller.enqueue(sse(e)), { speed });
       controller.close();
     },
   });

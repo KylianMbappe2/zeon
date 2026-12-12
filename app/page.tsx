@@ -45,7 +45,9 @@ export default function Home() {
     setEvents([]);
     setNotice(null);
     setRunning(true);
-    const es = new EventSource(`/api/run?mode=${mode}`);
+    // ?speed=0.5 on the page slows the Repetición for a narrated presentation
+    const speed = new URLSearchParams(window.location.search).get("speed");
+    const es = new EventSource(`/api/run?mode=${mode}${speed ? `&speed=${encodeURIComponent(speed)}` : ""}`);
     source.current = es;
     let received = 0;
     es.onmessage = (m) => {
