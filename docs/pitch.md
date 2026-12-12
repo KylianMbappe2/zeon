@@ -30,7 +30,7 @@ Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero 
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
 
-Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Menciona LangGraph en Python solo si la taquería dice "LangGraph · Py"; si dice "Guion", omítelo. Si Hermes o Muse no están configurados, ese agente usa Claude: di "agentes de distintas cuentas" y sigue.
+Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Menciona LangGraph en Python solo si la taquería dice "LangGraph · Py"; si dice "Guion", omítelo. Si Hermes o Muse no están configurados, ese agente usa Claude: di "cada persona tiene su propio agente; la embajada funciona con el que uses" y sigue.
 
 ## 3. Por qué neutral y qué existe ya (2:00 – 2:30)
 
