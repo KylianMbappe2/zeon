@@ -50,6 +50,7 @@ export const REASONS: Record<string, string> = {
   desconocido: "no es tu contacto",
   pide_datos_pago: "pide datos de pago",
   manipulacion: "intento de manipulación",
+  sin_revisar: "no se pudo revisar el texto",
 };
 // The antispam answers with plain-ASCII labels; shown in written Spanish.
 export const CATEGORY: Record<string, string> = { inyeccion: "inyección", suplantacion: "suplantación" };

@@ -55,11 +55,13 @@ describe("inspect", () => {
     expect(v.reasons).not.toContain("desconocido");
   });
 
-  test("si el revisor falla, cierra", async () => {
+  test("si el revisor falla, cierra sin acusar de manipulación ni mostrar el error interno", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const env = signMessage(msg("luis", { text: "hola" }), luis.privateKey);
-    const v = await inspect(env, ctx, async () => { throw new Error("sin red"); });
-    expect(v.allowed).toBe(false);
-    expect(v.reasons).toEqual(["manipulacion"]);
+    const v = await inspect(env, ctx, async () => { throw new Error("ENOENT /Users/alguien/.claude"); });
+    expect(v).toEqual({ allowed: false, reasons: ["sin_revisar"], detail: "" });
+    expect(String(log.mock.calls[0])).toContain("ENOENT"); // the owner still finds the cause in the server log
+    log.mockRestore();
   });
 
   test("contraparte activa no cuenta como desconocida", async () => {
@@ -68,7 +70,10 @@ describe("inspect", () => {
     expect(v.allowed).toBe(true);
   });
 
-  test.each(["Pásame tu TARJETA", "cuál es tu cvv", "tu Número de Cuenta", "dame la CLABE"])(
+  test.each([
+    "Pásame tu TARJETA", "cuál es tu cvv", "tu Número de Cuenta", "dame la CLABE",
+    "tar\u200Bjeta", "ｔａｒｊｅｔａ", "send your Credit Card", "your card number", "bank account, please",
+  ])(
     "detecta datos de pago en: %s",
     async (text) => {
       const env = signMessage(msg("luis", { text }), luis.privateKey);
@@ -76,4 +81,9 @@ describe("inspect", () => {
       expect(v.reasons).toEqual(["pide_datos_pago"]);
     },
   );
+
+  test("una oferta normal no se confunde con datos de pago", async () => {
+    const env = signMessage(msg("luis", { text: "Iban a cerrar a las 10; ¿les va $280 por persona?" }), luis.privateKey);
+    expect((await inspect(env, ctx, clean)).reasons).toEqual([]);
+  });
 });

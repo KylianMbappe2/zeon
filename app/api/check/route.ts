@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { checkAtDoor } from "@/src/core/door-check";
 import { createAntispam } from "@/src/core/specialists/antispam";
+import { crossSite } from "@/src/cross-site";
 import { createClaudeCodeLlm } from "@/src/llm/claude-code";
 
 const Body = z.object({ text: z.string().trim().min(1).max(500) });
@@ -9,6 +10,8 @@ const Body = z.object({ text: z.string().trim().min(1).max(500) });
 let busy = false;
 
 export async function POST(req: Request) {
+  const denied = crossSite(req);
+  if (denied) return denied;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Escribe un mensaje de 1 a 500 caracteres." }, { status: 400 });
   if (busy) return Response.json({ error: "La puerta está revisando otro mensaje; intenta en unos segundos." }, { status: 429 });

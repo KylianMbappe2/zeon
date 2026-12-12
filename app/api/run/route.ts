@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Bus, pace, replay, type BusEvent } from "@/src/core/bus";
+import { crossSite } from "@/src/cross-site";
 import { getSql } from "@/src/db/client";
 import { saveRun } from "@/src/db/runs";
 import { endRun, tryStartRun } from "@/src/run-lock";
@@ -13,6 +14,8 @@ const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
 const HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive" };
 
 export async function GET(req: Request) {
+  const denied = crossSite(req);
+  if (denied) return denied;
   const params = new URL(req.url).searchParams;
   const mode = params.get("mode") === "replay" ? "replay" : "live";
   const speed = Math.min(2, Math.max(0.25, Number(params.get("speed")) || 1)); // replay only; clamped so a typo cannot stall or rush it

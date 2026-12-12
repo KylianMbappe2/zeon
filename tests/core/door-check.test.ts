@@ -18,8 +18,10 @@ test("solo decide el texto: el remitente es un contacto con firma válida", asyn
 });
 
 test("si el antispam falla, la puerta cierra", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const v = await checkAtDoor("hola", async () => {
     throw new Error("sin red");
   });
-  expect(v).toMatchObject({ allowed: false, reasons: ["manipulacion"] });
+  expect(v).toMatchObject({ allowed: false, reasons: ["sin_revisar"] });
+  log.mockRestore();
 });

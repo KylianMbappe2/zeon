@@ -60,7 +60,7 @@ pnpm taqueria   # escucha solo en http://127.0.0.1:8787
 y en `.env.local`: `ZEON_TAQUERIA_URL=http://127.0.0.1:8787`. La insignia de la taquería dice entonces "LangGraph · Py" (en la red, "LangGraph"). Si el agente de Python no contesta, responde la taquería de guion. Sus pruebas: `pnpm test:py`.
 
 - **En vivo:** corre los agentes. Cuando la embajada de Ana pregunte, respondes tú. Si no respondes en 120 s, cuenta como "no". Solo puede haber una corrida a la vez.
-- **Pon a prueba la puerta:** escribe lo que te diría otro agente (un phishing, una inyección, una oferta normal) y el firewall real lo juzga: las reglas, el subagente antispam en Claude Haiku y el generalista. Nada es guion. Necesita `claude` con tu sesión.
+- **Pon a prueba la puerta:** escribe lo que te diría otro agente (un phishing, una inyección, una oferta normal) y el firewall real lo juzga: la regla de datos de pago, el subagente antispam en Claude Haiku y el generalista. El mensaje llega firmado por un contacto, así que solo decide su texto. Nada es guion. Necesita `claude` con tu sesión.
 - **Repetición:** reproduce `recordings/demo.json`. No necesita red, llaves ni Docker. Para presentar con calma, abre `/?speed=0.5` (de 0.25 a 2).
 
 ### Pruebas y consola
