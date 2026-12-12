@@ -4,8 +4,8 @@ import type { InjectionCheck } from "../../src/core/gatekeeper";
 
 test("un mensaje limpio de un contacto pasa y el generalista lo enruta por su tema", async () => {
   const check = vi.fn<InjectionCheck>(async () => ({ category: "limpio", topic: "precio", why: "" }));
-  const v = await checkAtDoor("¿Nos lo dejan en $280?", check);
-  expect(check).toHaveBeenCalledWith("¿Nos lo dejan en $280?");
+  const v = await checkAtDoor("¿Te lo dejo en $1,080?", check);
+  expect(check).toHaveBeenCalledWith("¿Te lo dejo en $1,080?");
   expect(v).toMatchObject({ allowed: true, reasons: [], category: "limpio", specialist: "negociador" });
 });
 

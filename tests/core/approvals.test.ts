@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createApprovalGate } from "../../src/core/approvals";
 import { Bus } from "../../src/core/bus";
 
-const q = { id: "a1", actor: "ana", question: "¿Pagas $350?", amountPerPerson: 350 };
+const q = { id: "a1", actor: "ana", question: "¿Pagas $350?", amount: 350 };
 
 describe("ApprovalGate", () => {
   test("resolve(false) da false y emite pedido y resolución", async () => {
@@ -12,7 +12,7 @@ describe("ApprovalGate", () => {
     expect(gate.resolve("a1", false)).toBe(true);
     expect(await answer).toBe(false);
     expect(bus.events().map((e) => e.kind)).toEqual(["approval_requested", "approval_resolved"]);
-    expect(bus.events()[0].data).toMatchObject({ id: "a1", amountPerPerson: 350 });
+    expect(bus.events()[0].data).toMatchObject({ id: "a1", amount: 350 });
     expect(bus.events()[1].data).toMatchObject({ id: "a1", approved: false, byTimeout: false });
   });
 

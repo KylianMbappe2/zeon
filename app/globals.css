@@ -1,40 +1,90 @@
 @import "tailwindcss";
 
-/* Mission console: near-black, white to grey for structure, one signal orange only for what needs the human
-   (blocks, questions, errors). Depth = hairline borders only. */
+/* Apple look: light grey canvas, solid white cards for content, glass only on controls (header, message bar).
+   Blue = yours and actions, green = let in, red = stopped. Colours are Apple's, darkened where AA contrast needs it. */
 @theme {
-  --color-bg: #050505;
-  --color-surface: #0e0e0f;
-  --color-ink: #f4f4f5;
-  --color-ink-2: #b4b4ba;
-  --color-ink-3: #8b8b93;
-  --color-line: rgb(255 255 255 / 0.1);
-  --color-line-strong: rgb(255 255 255 / 0.24);
-  --color-signal: #ff6a3d;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --color-bg: #f5f5f7;
+  --color-card: #ffffff;
+  --color-bubble: #f0f0f3;
+  --color-fill: rgb(118 118 128 / 0.14);
+  --color-ink: #1d1d1f;
+  --color-ink-2: #48484c;
+  --color-ink-3: #6a6a6f;
+  --color-line: rgb(0 0 0 / 0.08);
+  --color-line-strong: rgb(0 0 0 / 0.18);
+  --color-blue: #0071e3;
+  --color-green: #1a7a33;
+  --color-red: #d70015;
+  --color-amber: #b4690e;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
 }
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
-    background: var(--color-bg);
+    background:
+      radial-gradient(56rem 34rem at 8% -8%, #dfeaff, transparent 70%),
+      radial-gradient(56rem 34rem at 96% -6%, #ffe9e2, transparent 70%),
+      var(--color-bg);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
+    letter-spacing: -0.01em;
   }
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 3px solid color-mix(in srgb, var(--color-blue) 55%, transparent);
     outline-offset: 2px;
   }
 }
 
-/* Section and field labels. */
-@utility label-caps {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+/* Controls float on glass; content never does. */
+@utility glass {
+  background: rgb(255 255 255 / 0.66);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(0 0 0 / 0.04), 0 8px 28px rgb(0 0 0 / 0.1);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-card);
+    backdrop-filter: none;
+  }
+}
+
+@utility card {
+  background: var(--color-card);
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 12px rgb(0 0 0 / 0.05);
+}
+
+/* A message on its way between two agents. */
+@utility travel {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: travel 0.9s cubic-bezier(0.45, 0, 0.3, 1);
+  }
+}
+@keyframes travel {
+  from {
+    left: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* Things arrive like notifications. */
+@utility enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
 }

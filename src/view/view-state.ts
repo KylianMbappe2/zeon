@@ -1,14 +1,14 @@
 import type { BusEvent } from "../core/bus";
 import type { AgentId, Vendor } from "../core/protocol";
-import { dayTime } from "../core/time";
+import { money } from "../core/money";
 
 export type Tone = "propose" | "counter" | "accept" | "reject" | "blocked" | "info" | "thought";
 /** Names an icon; the screen maps each to a line icon (no emojis). */
-export type IconName = "request" | "schedule" | "reservation" | "payment" | "message" | "thought" | "decision" | "blocked" | "ask" | "verified" | "failed" | "error" | "portero" | "negotiate";
+export type IconName = "request" | "search" | "purchase" | "payment" | "message" | "thought" | "decision" | "blocked" | "ask" | "verified" | "failed" | "error" | "portero" | "negotiate";
 
 export interface TimelineItem {
   seq: number;
-  actor: AgentId; // the embassy that handled it
+  actor: AgentId; // who handled it
   tone: Tone;
   icon: IconName;
   from: AgentId;
@@ -20,7 +20,8 @@ export interface TimelineItem {
   isMessage?: boolean; // only allowed messages take a route and a decision
   quote?: string; // what a blocked sender tried to say
   category?: string; // the antispam subagent's label for a block
-  subagent?: "antispam" | "negociador"; // a thought from one of the embassy's subagents
+  subagent?: "negociador"; // a thought from one of Neo's subagents
+  offer?: { product: string; price: number; deliveryDays?: number }; // what a shop answered to the search, let in or blocked
 }
 
 export interface AgentView {
@@ -36,56 +37,46 @@ export interface AgentView {
 export interface ViewState {
   agents: Record<AgentId, AgentView>;
   timeline: TimelineItem[];
-  pendingApproval: { id: string; question: string; amountPerPerson?: number } | null;
+  pendingApproval: { id: string; question: string; amount?: number } | null;
   summary: string | null;
   blockedCount: number;
   finished: boolean;
   negotiation: { asked?: number; limit?: number; offers: number[]; agreed?: number; verified: boolean };
-  /** The exchange to draw on the network: sender → embassy → receiver; a block stops at the embassy. */
-  link: { from: AgentId; to: AgentId; blocked: boolean } | null;
 }
 
 export const REASONS: Record<string, string> = {
   firma_invalida: "firma inválida",
-  desconocido: "no es tu contacto",
+  desconocido: "no lo conoces",
   pide_datos_pago: "pide datos de pago",
   manipulacion: "intento de manipulación",
   sin_revisar: "no se pudo revisar el texto",
 };
 // The antispam answers with plain-ASCII labels; shown in written Spanish.
 export const CATEGORY: Record<string, string> = { inyeccion: "inyección", suplantacion: "suplantación" };
-const TOPIC_ICON: Record<string, IconName> = { schedule: "schedule", reservation: "reservation", payment: "payment", other: "message" };
+const TOPIC_ICON: Record<string, IconName> = { purchase: "purchase", payment: "payment", other: "message" };
 const TONE: Record<string, Tone> = { propose: "propose", counter: "counter", accept: "accept", reject: "reject" };
 
 interface Body {
-  slots?: string[];
-  slot?: string;
-  place?: string;
-  pricePerPerson?: number;
-  partySize?: number;
+  product?: string;
+  price?: number;
+  deliveryDays?: number;
   text?: string;
 }
 
-function messageTitle(type: string, topic: string, b: Body, human: boolean): { title: string; detail?: string } {
-  const when = b.slot ? dayTime(b.slot) : "";
-  if (human) return { title: "Le pides un plan", detail: b.text };
-  if (topic === "schedule") {
-    if (type === "request") return { title: "Pide horarios libres" };
-    if (type === "info") return { title: `Comparte ${b.slots?.length ?? 0} horarios libres`, detail: b.slots?.map(dayTime).join(" · ") };
-    if (type === "propose") return { title: `Propone ${when} · ${b.place} · máx. $${b.pricePerPerson}` };
-    if (type === "accept") return { title: `Acepta ${when}` };
-  }
-  if (topic === "reservation") {
-    if (type === "request") return { title: `Pide mesa para ${b.partySize}, ${when}` };
-    if (type === "counter") return { title: `Ofrece $${b.pricePerPerson} por persona`, detail: b.text };
-    if (type === "accept") return { title: `Acepta $${b.pricePerPerson} por persona · reserva creada` };
-  }
-  if (type === "reject") return { title: "Rechaza" };
-  return { title: b.text ?? type };
+/** What an agent said, in its own words when it has them. */
+function messageTitle(type: string, b: Body, human: boolean): { title: string; detail?: string } {
+  if (human) return { title: "Le pides algo", detail: b.text };
+  const price = b.price === undefined ? "" : ` ${money(b.price)}`;
+  const plain = { request: `¿Tienes ${b.product}?`, counter: `Ofrece${price}`, accept: `Acepta${price}`, reject: `Rechaza${price}` }[type];
+  return { title: b.text ?? plain ?? type };
 }
 
+/** The answer to a search: a shop naming a product and its price. */
+const offerOf = (b: Body = {}): Pick<TimelineItem, "offer"> =>
+  b.product !== undefined && b.price !== undefined ? { offer: { product: b.product, price: b.price, deliveryDays: b.deliveryDays } } : {};
+
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, link: null };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false } };
   const push = (item: Omit<TimelineItem, "seq">, e: BusEvent) => s.timeline.push({ seq: e.seq, ...item });
   const lastMessage = (actor: AgentId, free: "specialist" | "decision") => s.timeline.findLast((i) => i.actor === actor && i.isMessage && !i[free]);
 
@@ -95,7 +86,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       case "roster":
         for (const a of d.agents) {
           s.agents[a.id] = { owner: a.owner, vendor: a.vendor, kind: a.kind, status: "idle", usedFallback: false, simulated: a.simulated === true };
-          if (a.limitPerPerson !== undefined) s.negotiation.limit = a.limitPerPerson;
+          if (a.limit !== undefined) s.negotiation.limit = a.limit;
         }
         break;
       case "thinking": {
@@ -104,18 +95,27 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       }
       case "message": {
-        const { title, detail } = messageTitle(d.type, d.topic, d.body ?? {}, Boolean(d.human));
-        const price = d.body?.pricePerPerson;
-        if (d.topic === "reservation" && typeof price === "number") {
+        const { title, detail } = messageTitle(d.type, d.body ?? {}, Boolean(d.human));
+        const price = d.body?.price;
+        if (d.topic === "purchase" && typeof price === "number") {
           const n = s.negotiation;
-          if (s.agents[d.from]?.kind === "business" && d.type === "counter") n.asked = price;
-          else if (d.type === "counter") n.offers.push(price);
+          if (d.type === "counter" && s.agents[d.from]?.kind === "personal") n.offers.push(price);
           else if (d.type === "accept") n.agreed = price;
         }
         const icon: IconName = d.human ? "request" : (TOPIC_ICON[d.topic] ?? "message");
-        push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.human ? "tu" : d.from, to: d.human ? d.from : d.to, title, detail, isMessage: !d.human }, e);
+        push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.human ? "tu" : d.from, to: d.human ? d.from : d.to, title, detail, isMessage: !d.human, ...offerOf(d.body) }, e);
         break;
       }
+      case "search":
+        push({ actor: e.actor, tone: "info", icon: "search", from: e.actor, to: "neo", title: `Voy a internet por ${d.product}.` }, e);
+        break;
+      case "filtered":
+        push({ actor: e.actor, tone: "info", icon: "verified", from: e.actor, to: "muse", title: `${d.passed === 1 ? "Pasó 1 oferta" : `Pasaron ${d.passed} ofertas`}. Frené ${d.stopped} ${d.stopped === 1 ? "estafa" : "estafas"}.` }, e);
+        break;
+      case "chosen":
+        s.negotiation.asked = d.price;
+        push({ actor: e.actor, tone: "info", icon: "purchase", from: "muse", to: "neo", title: `Quiero el de ${d.name}, ${money(d.price)}.`, isMessage: true }, e);
+        break;
       case "route": {
         const item = lastMessage(e.actor, "specialist");
         if (item) item.specialist = d.specialist;
@@ -128,17 +128,17 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         // attach only while that message is still the latest thing this actor did
         if (item && (last === item || last?.actor !== e.actor || last.tone === "blocked")) item.decision = decision;
         else {
-          const amount = d.action.amountPerPerson !== undefined ? ` a $${d.action.amountPerPerson}` : "";
-          push({ actor: e.actor, tone: "info", icon: "decision", from: e.actor, title: `Decide si ${d.action.kind === "reserve" ? "reservar" : d.action.kind}${amount}`, decision }, e);
+          const amount = d.action.amount !== undefined ? ` a ${money(d.action.amount)}` : "";
+          push({ actor: e.actor, tone: "info", icon: "decision", from: e.actor, title: `Decide si ${d.action.kind === "reserve" ? "apartarlo" : d.action.kind}${amount}`, decision }, e);
         }
         break;
       }
       case "blocked":
         s.blockedCount++;
-        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Bloqueado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text, ...(d.category ? { category: d.category } : {}) }, e);
+        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Frenado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text, ...offerOf(d.body), ...(d.category ? { category: d.category } : {}) }, e);
         break;
       case "approval_requested":
-        s.pendingApproval = { id: d.id, question: d.question, amountPerPerson: d.amountPerPerson };
+        s.pendingApproval = { id: d.id, question: d.question, amount: d.amount };
         push({ actor: e.actor, tone: "info", icon: "ask", from: e.actor, title: "Te pregunta", detail: d.question }, e);
         break;
       case "approval_resolved":
@@ -150,7 +150,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "verified":
         if (d.ok) s.negotiation.verified = true;
-        push({ actor: e.actor, tone: d.ok ? "accept" : "reject", icon: d.ok ? "verified" : "failed", from: e.actor, title: d.ok ? "Reserva verificada" : "No se pudo verificar", detail: d.detail }, e);
+        push({ actor: e.actor, tone: d.ok ? "accept" : "reject", icon: d.ok ? "verified" : "failed", from: e.actor, title: d.ok ? "Pedido verificado" : "No se pudo verificar", detail: d.detail }, e);
         break;
       case "summary":
         s.summary = d.text;
@@ -170,7 +170,5 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       if (last && s.agents[last.actor]) s.agents[last.actor].status = "thinking";
     }
   }
-  const last = s.timeline.findLast((i) => i.to !== undefined);
-  s.link = !s.finished && last?.to ? { from: last.from, to: last.to, blocked: last.tone === "blocked" } : null;
   return s;
 }

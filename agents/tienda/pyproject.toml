@@ -1,7 +1,7 @@
 [project]
-name = "zeon-taqueria"
+name = "zeon-tienda"
 version = "0.1.0"
-description = "Tacos El Güero: the restaurant's own agent, a LangGraph graph in Python that talks to the Embassy over HTTP."
+description = "Esencia Norte: the shop's own agent, a LangGraph graph in Python that talks to Neo over HTTP."
 requires-python = ">=3.11,<3.14"
 dependencies = ["langgraph>=1.0"]
 

@@ -1,22 +1,19 @@
-"""Tacos El Güero's own agent: a LangGraph graph with the restaurant's pricing policy (no model).
+"""Esencia Norte's own agent: a LangGraph graph with the shop's pricing policy (no model).
 
-It only decides. The Embassy (TypeScript) signs the reply and books the table in Postgres.
+It only decides. The TypeScript side signs the reply and writes the order in Postgres.
 """
 from typing import Literal, NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-NAME = "Tacos El Güero"
-LIST_PRICE = 350
-GROUP_FLOOR = 260  # per person, for groups of GROUP_MIN or more
-GROUP_MIN = 4
+NAME = "Esencia Norte"
+LIST_PRICE = 1350
+FLOOR = 1050
 
 
 class State(TypedDict):
     type: str  # the incoming message type: request, counter, propose, accept...
-    slot: NotRequired[str]
-    partySize: NotRequired[int]
-    pricePerPerson: NotRequired[float]
+    price: NotRequired[float]
     reply: NotRequired[dict]
 
 
@@ -29,13 +26,12 @@ def by_type(s: State) -> Literal["cotizar", "evaluar"]:
 
 
 def cotizar(s: State) -> dict:
-    return {"reply": {"type": "counter", "pricePerPerson": LIST_PRICE, "place": NAME}}
+    return {"reply": {"type": "counter", "price": LIST_PRICE}}
 
 
 def acceptable(s: State) -> Literal["aceptar", "rechazar"]:
-    price, party = s.get("pricePerPerson"), s.get("partySize", 0)
-    ok = price is not None and (price >= LIST_PRICE or (party >= GROUP_MIN and price >= GROUP_FLOOR))
-    return "aceptar" if ok and s.get("slot") and s["type"] in ("accept", "counter", "propose") else "rechazar"
+    price = s.get("price")
+    return "aceptar" if price is not None and price >= FLOOR and s["type"] in ("accept", "counter", "propose") else "rechazar"
 
 
 def evaluar(s: State) -> dict:
@@ -43,7 +39,7 @@ def evaluar(s: State) -> dict:
 
 
 def aceptar(s: State) -> dict:
-    return {"reply": {"type": "accept", "pricePerPerson": s["pricePerPerson"], "place": NAME}}
+    return {"reply": {"type": "accept", "price": s["price"]}}
 
 
 def rechazar(s: State) -> dict:
@@ -66,10 +62,9 @@ graph = build()
 
 
 def respond(msg: dict) -> dict:
-    """One incoming message (type + body) → the restaurant's reply (type, and price/place when it has them)."""
+    """One incoming message (type + body) → the shop's reply (type, and price when it has one)."""
     body = msg.get("body") or {}
     state: State = {"type": str(msg.get("type", ""))}
-    for k in ("slot", "partySize", "pricePerPerson"):
-        if body.get(k) is not None:
-            state[k] = body[k]
+    if body.get("price") is not None:
+        state["price"] = body["price"]
     return graph.invoke(state)["reply"]

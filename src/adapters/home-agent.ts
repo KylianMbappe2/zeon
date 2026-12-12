@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AgentId, Vendor } from "../core/protocol";
 
-/** A person's own agent (Muse, Claude, Hermes…), as the Embassy sees it. */
+/** A person's own agent (Muse, Claude, Hermes…), as the Neo sees it. */
 export interface HomeAgent {
   id: AgentId;
   vendor: Vendor;

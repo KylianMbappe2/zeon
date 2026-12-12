@@ -1,9 +1,9 @@
-"""HTTP front for the taquería's graph. Local only: binds 127.0.0.1. POST /respond, GET /health."""
+"""HTTP front for the shop's graph. Local only: binds 127.0.0.1. POST /respond, GET /health."""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from graph import respond
+from graph import NAME, respond
 
 MAX_BODY = 64 * 1024
 
@@ -43,14 +43,14 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(msg, dict):
                 raise ValueError("not an object")
             self._send(200, respond(msg))
-        except Exception as e:  # malformed input: the embassy falls back to its scripted taquería
+        except Exception as e:  # malformed input: Neo falls back to the scripted shop
             self._send(400, {"error": str(e)[:200]})
 
     def log_message(self, fmt: str, *args) -> None:  # quiet: one line per request
-        print(f"taqueria {self.command} {self.path} {args[1] if len(args) > 1 else ''}", flush=True)
+        print(f"tienda {self.command} {self.path} {args[1] if len(args) > 1 else ''}", flush=True)
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("ZEON_TAQUERIA_PORT", "8787"))
-    print(f"Tacos El Güero (LangGraph, Python) en http://127.0.0.1:{port}", flush=True)
+    port = int(os.environ.get("ZEON_TIENDA_PORT", "8787"))
+    print(f"{NAME} (LangGraph, Python) en http://127.0.0.1:{port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

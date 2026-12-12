@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Llm } from "../../llm/claude";
 import { loadSkill } from "../../llm/skills";
+import { money, plainNumbers } from "../money";
 
 // OG-Narrator (Xia et al., ACL 2024): the code sets the offer, the model only words it.
 const MessageSchema = z.object({ message: z.string() });
@@ -17,10 +18,10 @@ export async function counterOffer(input: { asked: number; limit: number }, llm:
   const offer = offerFor(input.asked, input.limit);
   try {
     const { message } = await llm.structured({ system: loadSkill("negociador"), user: JSON.stringify({ asked: input.asked, offer }), schema: MessageSchema });
-    const prices = (message.match(/\d+/g) ?? []).map(Number);
+    const prices = (plainNumbers(message).match(/\d+/g) ?? []).map(Number);
     if (prices.includes(offer) && prices.every((n) => n <= offer || n === input.asked)) return { offer, message, usedFallback: false };
   } catch {
     // fall through to the template
   }
-  return { offer, message: `¿Nos lo pueden dejar en $${offer} por persona? Somos un grupo y reservamos hoy.`, usedFallback: true };
+  return { offer, message: `¿Me lo pueden dejar en ${money(offer)}? Lo aparto hoy.`, usedFallback: true };
 }

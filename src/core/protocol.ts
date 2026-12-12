@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type AgentId = string;
-export type Vendor = "muse" | "claude" | "hermes" | "langgraph" | "script";
+export type Vendor = "muse" | "claude" | "hermes" | "script";
 
 export interface AgentCard {
   id: AgentId;
@@ -17,14 +17,12 @@ export const EnvoyMessageSchema = z.object({
   to: z.string(),
   taskId: z.string(),
   type: z.enum(["request", "propose", "counter", "accept", "reject", "info"]),
-  topic: z.enum(["schedule", "reservation", "payment", "other"]),
+  topic: z.enum(["purchase", "payment", "other"]),
   body: z.object({
-    slots: z.array(z.string()).optional(),
-    slot: z.string().optional(),
-    place: z.string().optional(),
-    pricePerPerson: z.number().optional(),
-    partySize: z.number().optional(),
-    reservationId: z.string().optional(),
+    product: z.string().optional(),
+    price: z.number().optional(),
+    deliveryDays: z.number().optional(),
+    orderId: z.string().optional(),
     text: z.string().optional(),
     wants: z.array(z.string()).optional(),
   }),

@@ -2,34 +2,38 @@ import { ArrowUp } from "lucide-react";
 
 export type Mode = "live" | "replay";
 
-/** The demo's one request, the mode, and the send button, like a chat box. */
-export function Composer({ request, mode, running, onMode, onStart }: { request?: string; mode: Mode; running: boolean; onMode: (m: Mode) => void; onStart: () => void }) {
+/** Live or recorded: an iOS segmented control. */
+export function ModeSwitch({ mode, running, onMode }: { mode: Mode; running: boolean; onMode: (m: Mode) => void }) {
   return (
-    <div className="rounded-2xl border border-line-strong bg-surface p-3">
-      <p className="min-h-6 px-2 pt-1 text-[15px] text-ink-2">
+    <fieldset className="flex rounded-full bg-fill p-0.5 disabled:opacity-60" disabled={running}>
+      <legend className="sr-only">Modo</legend>
+      {(["live", "replay"] as const).map((m) => (
+        <label key={m} className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors has-focus-visible:outline-3 has-focus-visible:outline-blue/60 ${mode === m ? "bg-card text-ink shadow-[0_1px_4px_rgb(0_0_0/0.16)]" : "text-ink-2 hover:text-ink"}`}>
+          <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => onMode(m)} className="sr-only" />
+          {m === "live" ? "En vivo" : "Repetición"}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** The demo's one request and the send button, like a message bar. */
+export function Composer({ request, running, onStart }: { request?: string; running: boolean; onStart: () => void }) {
+  return (
+    <div className="glass flex items-center gap-3 rounded-[28px] py-2 pr-2 pl-5">
+      <p className="min-h-6 min-w-0 flex-1 text-[15px] leading-snug">
         <span className="sr-only">Tu pedido: </span>
         {request}
       </p>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <fieldset className="flex rounded-lg border border-line p-0.5 disabled:opacity-60" disabled={running}>
-          <legend className="sr-only">Modo</legend>
-          {(["live", "replay"] as const).map((m) => (
-            <label key={m} className={`cursor-pointer rounded-md px-3 py-1.5 text-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${mode === m ? "bg-line-strong text-ink" : "text-ink-3 hover:text-ink"}`}>
-              <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => onMode(m)} className="sr-only" />
-              {m === "live" ? "En vivo" : "Repetición"}
-            </label>
-          ))}
-        </fieldset>
-        <button
-          type="button"
-          onClick={onStart}
-          disabled={running}
-          className="flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-sm font-medium text-bg enabled:hover:bg-ink-2 disabled:bg-line disabled:text-ink-3"
-        >
-          {running ? "Corriendo…" : "Iniciar"}
-          <ArrowUp aria-hidden className="size-4" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onStart}
+        disabled={running}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-blue px-5 py-2.5 text-[15px] font-medium text-white transition-transform enabled:hover:brightness-110 enabled:active:scale-95 disabled:bg-fill disabled:text-ink-3"
+      >
+        {running ? "Corriendo…" : "Iniciar"}
+        <ArrowUp aria-hidden className="size-4" strokeWidth={2.5} />
+      </button>
     </div>
   );
 }

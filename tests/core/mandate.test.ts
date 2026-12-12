@@ -3,9 +3,9 @@ import { loadMandate, MandateSchema } from "../../src/core/mandate";
 
 test("loadMandate('ana') trae sus límites y contactos", () => {
   const m = loadMandate("ana");
-  expect(m.autoLimitPerPerson).toBe(300);
-  expect(m.hardLimitPerPerson).toBe(400);
-  expect(m.contacts).toEqual(expect.arrayContaining(["luis", "sofi", "taqueria"]));
+  expect(m.autoLimit).toBe(1200);
+  expect(m.hardLimit).toBe(1600);
+  expect(m.contacts).toEqual(expect.arrayContaining(["muse", "luis"]));
 });
 
 test("autonomy fuera de 0–1 es rechazada", () => {

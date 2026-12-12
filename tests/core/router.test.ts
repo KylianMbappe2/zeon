@@ -7,21 +7,16 @@ const msg = (type: EnvoyMessage["type"], topic: EnvoyMessage["topic"], body: Env
 });
 
 describe("route: el generalista reparte en código, sin leer el texto", () => {
-  test("schedule ⇒ coordinador", () => {
-    expect(route(msg("request", "schedule"))).toMatchObject({ specialist: "coordinador" });
+  test.each(["request", "propose", "counter"] as const)("purchase + %s ⇒ negociador", (type) => {
+    expect(route(msg(type, "purchase"))).toMatchObject({ specialist: "negociador" });
   });
 
-  test.each(["request", "propose", "counter"] as const)("reservation + %s ⇒ negociador", (type) => {
-    expect(route(msg(type, "reservation"))).toMatchObject({ specialist: "negociador" });
-  });
-
-  test("reservation + accept ⇒ verificador", () => {
-    expect(route(msg("accept", "reservation"))).toMatchObject({ specialist: "verificador" });
+  test("purchase + accept ⇒ verificador", () => {
+    expect(route(msg("accept", "purchase"))).toMatchObject({ specialist: "verificador" });
   });
 
   test.each([
     ["precio", "negociador"],
-    ["horario", "coordinador"],
     ["verificacion", "verificador"],
     ["otro", "ninguno"],
   ] as const)("texto libre con tema %s del antispam ⇒ %s", (topic, specialist) => {

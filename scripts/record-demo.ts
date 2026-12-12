@@ -1,15 +1,15 @@
-// Re-record recordings/demo.json from a real live run. Ana says "no" to the first approval.
+// Re-record recordings/demo.json from a real live run. The owner says "no" to the first approval.
 import { writeFileSync } from "node:fs";
 import { createApprovalGate } from "../src/core/approvals";
 import { Bus } from "../src/core/bus";
 import { getSql } from "../src/db/client";
 import { buildLiveDeps } from "../src/scenario/build-live";
 import { checkRecording } from "../src/view/recording-criteria";
-import { runTacos } from "../src/scenario/tacos";
+import { runCompras } from "../src/scenario/compras";
 
 const bus = new Bus();
 bus.subscribe((e) => console.log(`${String(e.at).padStart(6)}ms ${e.kind.padEnd(18)} ${e.actor.padEnd(8)} ${JSON.stringify(e.data).slice(0, 120)}`));
-runTacos({ ...buildLiveDeps(bus), approvals: createApprovalGate(bus, { timeoutMs: 120_000, policy: () => false }) })
+runCompras({ ...buildLiveDeps(bus), approvals: createApprovalGate(bus, { timeoutMs: 120_000, policy: () => false }) })
   .then((r) => {
     const why = checkRecording(bus.events());
     if (why.length) {

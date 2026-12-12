@@ -31,7 +31,7 @@ export function createMuseAgent(opts: { id: AgentId; authPath: string; preset: s
         const child = spawn("muse", ["exec", "--json", "--reasoning-effort", "low", "--preset", opts.preset, "--prompt-file", promptFile], {
           cwd: dir,
           env: { ...process.env, MUSE_AUTH_PATH: opts.authPath },
-          timeout: 60_000, // kill runs the Embassy already gave up on
+          timeout: 60_000, // kill runs the Neo already gave up on
         });
         let out = "";
         let err = "";

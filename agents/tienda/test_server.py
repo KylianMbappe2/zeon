@@ -28,10 +28,10 @@ def test_a_bad_content_length_is_a_400_not_a_dropped_connection(port):
 
 
 def test_infinity_or_nan_in_the_input_is_refused(port):
-    body = b'{"type": "counter", "body": {"slot": "s", "partySize": 4, "pricePerPerson": Infinity}}'
+    body = b'{"type": "counter", "body": {"price": Infinity}}'
     assert post(port, body, {"content-length": str(len(body))})[0] == 400
 
 
 def test_a_normal_request_gets_the_quote(port):
-    body = json.dumps({"type": "request", "body": {"slot": "s", "partySize": 4}}).encode()
-    assert post(port, body, {"content-length": str(len(body))}) == (200, {"type": "counter", "pricePerPerson": 350, "place": "Tacos El Güero"})
+    body = json.dumps({"type": "request", "body": {}}).encode()
+    assert post(port, body, {"content-length": str(len(body))}) == (200, {"type": "counter", "price": 1350})

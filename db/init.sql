@@ -1,9 +1,9 @@
 -- Applied once, when the pgdata volume is created. To reapply: docker compose down -v
-create table reservations (
+create table orders (
   id text primary key,
-  slot text not null,
-  party_size int not null,
-  price_per_person int not null,
+  shop text not null,
+  product text not null,
+  price int not null,
   created_at timestamptz not null default now()
 );
 

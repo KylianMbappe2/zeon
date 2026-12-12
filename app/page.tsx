@@ -1,24 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Landmark, ShieldX } from "lucide-react";
+import { Bell, Globe, ShieldX } from "lucide-react";
 import type { BusEvent } from "@/src/core/bus";
-import type { Vendor } from "@/src/core/protocol";
 import { reduceEvents, type TimelineItem } from "@/src/view/view-state";
 import { ApprovalCard } from "./components/ApprovalCard";
 import { Chat } from "./components/Chat";
-import { Composer, type Mode } from "./components/Composer";
+import { Composer, ModeSwitch, type Mode } from "./components/Composer";
 import { DoorTest } from "./components/DoorTest";
-import { AppIcon, VENDOR_NAME } from "./components/icons";
+import { AppIcon, NeoIcon } from "./components/icons";
 import { NegotiationTable } from "./components/NegotiationTable";
-import { Pillar } from "./components/Pillar";
+import { NoticeCard, OfferCard, Pillar } from "./components/Pillar";
 import { SummaryPanel } from "./components/SummaryPanel";
 
-// Ana's two subagents and the model each runs on (set in src/scenario/build-live.ts).
-const SUBAGENTS = [
-  { id: "antispam", label: "Antispam", model: "Haiku" },
-  { id: "negociador", label: "Negociador", model: "Sonnet" },
-] as const;
+// Neo's subagents, and the event after which each one is at work.
+const SUBAGENTS = ["Antispam", "Negociador", "Verificador", "Notario"];
+const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam", filtered: "", chosen: "Negociador", approval_requested: "", approval_resolved: "Negociador", verified: "Notario" };
+
+/** The line between Neo and another agent; each message travels along it, red when Neo stops it. */
+function Wire({ side, last }: { side: "left" | "right"; last?: TimelineItem }) {
+  const rightwards = (last?.to === "neo") === (side === "left");
+  return (
+    <span aria-hidden className={`absolute top-14 hidden h-[3px] -translate-y-1/2 bg-blue/25 lg:block ${side === "left" ? "right-1/2 left-40" : "right-40 left-1/2"}`}>
+      {last && <span key={last.seq} className={`travel absolute -top-[5px] size-[13px] -translate-x-1/2 rounded-full ${last.tone === "blocked" ? "bg-red" : "bg-blue"} ${rightwards ? "" : "[animation-direction:reverse]"}`} />}
+    </span>
+  );
+}
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("live");
@@ -75,74 +82,83 @@ export default function Home() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id: view.pendingApproval.id, approved }),
     });
-    if (!res.ok) setNotice("No se pudo enviar tu respuesta; la embajada lo tomará como un no.");
+    if (!res.ok) setNotice("No se pudo enviar tu respuesta; Neo lo tomará como un no.");
   }
 
-  // Hermes and Muse stand beside the embassy: what they tried goes to their pillar, the rest is the chat.
-  const pillarOf = (i: TimelineItem): Vendor | undefined => {
-    const v = agents[i.from]?.vendor;
-    return i.tone === "blocked" && (v === "hermes" || v === "muse") ? v : undefined;
-  };
-  const stopped = (v: Vendor) => view.timeline.filter((i) => pillarOf(i) === v);
+  const offers = view.timeline.filter((i) => i.offer);
+  const notices = view.timeline.filter((i) => i.tone === "blocked" && i.from === "ofertamax");
   const pending = view.pendingApproval;
-  const chat = view.timeline.filter((i) => !pillarOf(i) && !(pending && i.icon === "ask" && i.from !== "tu" && i.detail === pending.question));
-  const wire = (v: Vendor) => (stopped(v).length ? "h-0.5 bg-signal" : "h-px bg-line-strong");
-  const ours = agents.ana?.vendor ?? "claude";
-  const working = running ? view.timeline.at(-1)?.subagent : undefined;
+  const chat = view.timeline.filter((i) => i.icon !== "decision" && !(pending && i.icon === "ask" && i.from !== "tu" && i.detail === pending.question));
+  const simulated = (id: string) => agents[id]?.simulated ?? false;
+  const working = running ? AT_WORK[events.findLast((e) => e.kind in AT_WORK)?.kind ?? ""] : undefined;
+  // Esencia Norte's Hermes and the spammer's are on the right; Muse, and the shops it found, on the left
+  const crossing = view.timeline.filter((i) => i.to === "neo" || (i.from === "neo" && i.to));
+  const onRight = (i: TimelineItem) => (i.offer ? i.from === "esencia" && i.tone !== "blocked" : agents[i.from === "neo" ? i.to! : i.from]?.vendor === "hermes");
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen">
-      <header className="flex items-center justify-between gap-6 border-b border-line px-6 py-3 lg:px-10">
-        <h1 className="label-caps text-ink">Embajada</h1>
-        <p className="hidden text-sm text-ink-3 md:block">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
+      <header className="glass sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-2 lg:px-8">
+        <h1 className="text-[19px] font-semibold tracking-tight">Neo</h1>
+        <ModeSwitch mode={mode} running={running} onMode={setMode} />
       </header>
-      <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_minmax(0,680px)_1fr]">
-        <Pillar vendor="hermes" side="left" agents={agents} blocked={stopped("hermes")} />
-        <section aria-labelledby="embassy-title" className="order-first flex min-h-0 flex-col px-6 pt-8 pb-6 lg:order-none">
+      <div className="relative mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
+        <Wire side="left" last={crossing.findLast((i) => !onRight(i))} />
+        <Wire side="right" last={crossing.findLast(onRight)} />
+        <Pillar vendor="muse" name="Tu Muse" role="Compra por ti" simulated={simulated("muse")} label="Encontró en internet" Icon={Globe} note="tiendas de ejemplo" empty="Nada todavía">
+          {offers.map((it) => (
+            <OfferCard key={it.seq} it={it} shop={agents[it.from]?.owner ?? it.from} />
+          ))}
+        </Pillar>
+        <section aria-labelledby="neo-title" className="order-first flex min-h-0 flex-col px-4 pt-6 pb-4 lg:order-none lg:px-0">
           <div className="relative flex flex-col items-center text-center">
-            <span aria-hidden className={`absolute top-8 -left-6 hidden w-[calc(50%+24px)] lg:block ${wire("hermes")}`} />
-            <span aria-hidden className={`absolute top-8 -right-6 hidden w-[calc(50%+24px)] lg:block ${wire("muse")}`} />
-            <span className="relative grid size-16 place-items-center rounded-[22%] bg-ink text-bg">
-              <Landmark aria-hidden className="size-7" />
+            <span className="relative">
+              <NeoIcon size={64} />
               {view.blockedCount > 0 && (
-                <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border-2 border-bg bg-signal text-bg">
+                <span className="absolute -right-2.5 -bottom-2 flex h-7 items-center gap-0.5 rounded-full border-[3px] border-bg bg-red px-1.5 text-xs font-semibold text-white tabular-nums">
                   <ShieldX aria-hidden className="size-3.5" />
+                  {view.blockedCount}
+                  <span className="sr-only"> frenados</span>
                 </span>
               )}
             </span>
-            <h2 id="embassy-title" className="mt-4 text-lg font-medium">
-              Tu embajada
+            <h2 id="neo-title" className="mt-2.5 text-[17px] leading-tight font-semibold">
+              Neo
             </h2>
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-              <p className="flex items-center gap-2 label-caps text-ink-3">
-                <AppIcon vendor={ours} size={14} />
-                Firewall generalista · {VENDOR_NAME[ours]}
-              </p>
-              <ul aria-label="Subagentes" className="flex gap-1.5">
-                {SUBAGENTS.map((a) => (
-                  <li key={a.id} className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${working === a.id ? "border-ink text-ink" : "border-line text-ink-3"}`}>
-                    {a.label} · {a.model}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul aria-label="Subagentes" className="mt-1 flex flex-wrap justify-center gap-1.5 text-xs text-ink-3">
+              <li className="flex items-center gap-1.5 py-0.5">
+                <AppIcon vendor="claude" size={16} /> Claude
+              </li>
+              {SUBAGENTS.map((name) => (
+                <li key={name} className={`rounded-full px-2.5 py-0.5 transition-colors ${working === name ? "bg-blue text-white" : "bg-fill text-ink-2"}`}>
+                  {name}
+                </li>
+              ))}
+            </ul>
           </div>
           <NegotiationTable n={view.negotiation} />
-          <div className="relative min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_24px)]">
-            <Chat items={chat} agents={agents} working={running && !pending && !view.summary}>
-              {pending && <ApprovalCard approval={pending} replay={mode === "replay"} onAnswer={answer} />}
-              {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}
-            </Chat>
+          <div className="card relative mt-3 min-h-72 flex-1 overflow-hidden rounded-[28px]! lg:min-h-0">
+            <div className="h-full overflow-y-auto">
+              <Chat items={chat} agents={agents} working={running && !pending && !view.summary}>
+                {pending && <ApprovalCard approval={pending} replay={mode === "replay"} onAnswer={answer} />}
+                {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}
+              </Chat>
+            </div>
+            <div className="absolute inset-x-3 bottom-3">
+              {notice && (
+                <p role="alert" className="card mb-2 px-4 py-3 text-sm text-red">
+                  {notice}
+                </p>
+              )}
+              <Composer request={request} running={running} onStart={start} />
+            </div>
           </div>
-          {notice && (
-            <p role="alert" className="mb-3 rounded-lg border border-signal px-4 py-3 text-sm text-signal">
-              {notice}
-            </p>
-          )}
-          <Composer request={request} mode={mode} running={running} onMode={setMode} onStart={start} />
           <DoorTest />
         </section>
-        <Pillar vendor="muse" side="right" agents={agents} blocked={stopped("muse")} />
+        <Pillar vendor="hermes" name="Hermes" role="Vende por Esencia Norte" simulated={simulated("esencia")} label="Spam de otro Hermes" note={simulated("ofertamax") ? "simulado" : undefined} Icon={Bell} empty="Nada todavía">
+          {notices.map((it) => (
+            <NoticeCard key={it.seq} it={it} vendor="hermes" sender={agents[it.from]?.owner ?? it.from} />
+          ))}
+        </Pillar>
       </div>
     </main>
   );

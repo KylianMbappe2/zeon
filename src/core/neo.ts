@@ -1,23 +1,21 @@
-import { Annotation, END, interrupt, MemorySaver, START, StateGraph } from "@langchain/langgraph";
+import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { randomUUID, type KeyObject } from "node:crypto";
-import type { ApprovalGate } from "./approvals";
 import type { Bus } from "./bus";
-import { bucketOf, decide, type Decision, type PastDecision, type ProposedAction } from "./decision";
+import { bucketOf, decide, type PastDecision, type ProposedAction } from "./decision";
 import { inspect, type GateVerdict, type InjectionCheck } from "./gatekeeper";
 import { signMessage } from "./identity";
-import { runUntilDone, standalone, type OwnerQuestion } from "./owner-loop";
+import { standalone } from "./owner-loop";
 import type { Mandate } from "./mandate";
 import type { AgentCard, AgentId, EnvoyMessage, SignedEnvelope } from "./protocol";
 import { route, type SpecialistId } from "./router";
 
-export interface EmbassyDeps {
+export interface NeoDeps {
   card: AgentCard;
   privateKey: KeyObject;
   mandate: Mandate;
   registry: Map<AgentId, AgentCard>;
   bus: Bus;
   check: InjectionCheck;
-  approvals: ApprovalGate;
   history: PastDecision[];
 }
 
@@ -26,20 +24,13 @@ const ReceiveState = Annotation.Root({
   verdict: Annotation<GateVerdict>(),
   route: Annotation<ReturnType<typeof route> | undefined>(),
 });
-const DecideState = Annotation.Root({
-  action: Annotation<ProposedAction>(),
-  question: Annotation<string>(),
-  decision: Annotation<Decision>(),
-  approved: Annotation<boolean>(),
-});
 
-/** One per person or business: signs what goes out, inspects and routes what comes in, decides or asks. Both flows are LangGraph graphs. */
-export class Embassy {
+/** Stands between its owner's agent and everyone else's: signs what goes out, inspects and routes what comes in, and decides under the mandate. */
+export class Neo {
   private readonly activeCounterparts = new Set<AgentId>();
   private readonly receiveGraph;
-  private readonly decideGraph;
 
-  constructor(private readonly deps: EmbassyDeps) {
+  constructor(private readonly deps: NeoDeps) {
     const { bus, registry, mandate, check } = deps;
     // The firewall: rules and the antispam subagent at the door, then the generalist blocks or admits and routes.
     this.receiveGraph = new StateGraph(ReceiveState)
@@ -63,23 +54,6 @@ export class Embassy {
       .addEdge("bloquear", END)
       .addEdge("admitir", END)
       .compile();
-
-    this.decideGraph = new StateGraph(DecideState)
-      .addNode("evaluar", (s) => ({ decision: this.assess(s.action) }))
-      // The owner question is an interrupt: first statement, so a resume re-runs it with no side effects before.
-      .addNode("dueña", (s) => ({
-        approved: interrupt<OwnerQuestion, boolean>({ id: this.approvalId(s.action), actor: this.id, question: s.question, amountPerPerson: s.action.amountPerPerson }),
-      }))
-      .addNode("registrar", (s) => {
-        const approved = s.decision.verdict === "act" || s.approved;
-        this.record(s.action, approved);
-        return { approved };
-      })
-      .addEdge(START, "evaluar")
-      .addConditionalEdges("evaluar", (s) => (s.decision.verdict === "act" ? "registrar" : "dueña"), ["registrar", "dueña"])
-      .addEdge("dueña", "registrar")
-      .addEdge("registrar", END)
-      .compile({ checkpointer: new MemorySaver() });
   }
 
   get id(): AgentId {
@@ -113,8 +87,4 @@ export class Embassy {
     history.push({ kind: action.kind, bucket: bucketOf(action, mandate), approved });
   }
 
-  async decideAndMaybeAsk(action: ProposedAction, question: string): Promise<boolean> {
-    const out = await runUntilDone<{ approved: boolean }>(this.decideGraph, { action, question }, randomUUID(), (q) => this.deps.approvals.request(q));
-    return out.approved;
-  }
 }

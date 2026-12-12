@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Embajada · Zeon",
-  description: "La barrera neutral que te protege y negocia por ti, uses el agente que uses.",
+  title: "Neo · Zeon",
+  description: "Tu agente compra; Neo frena las estafas.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

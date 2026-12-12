@@ -7,7 +7,7 @@ test("loadSkill devuelve el cuerpo sin frontmatter", () => {
   expect(body).toContain("La oferta ya está decidida");
 });
 
-test.each(["antispam", "negociador", "coordinador", "notario"])("existe la skill %s", (name) => {
+test.each(["antispam", "negociador", "notario"])("existe la skill %s", (name) => {
   expect(loadSkill(name).length).toBeGreaterThan(50);
 });
 

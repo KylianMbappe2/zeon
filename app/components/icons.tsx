@@ -1,52 +1,47 @@
-import { Bot, Feather, FileCode2, type LucideIcon } from "lucide-react";
+import { Bot, ShieldCheck, Store } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
-import { siClaude, siLanggraph, siMeta, type SimpleIcon } from "simple-icons";
 import claudeApp from "@/public/agents/claude.png";
 import hermesApp from "@/public/agents/hermes.png";
 import museApp from "@/public/agents/muse.png";
 import type { Vendor } from "@/src/core/protocol";
 
-export const VENDOR_NAME: Record<Vendor, string> = { muse: "Muse", claude: "Claude", hermes: "Hermes", langgraph: "LangGraph · Py", script: "Guion" };
-
-// Muse is Meta's agent; Hermes (Nous Research) has no logo in simple-icons, so it gets the messenger's feather.
-const BRAND: Partial<Record<Vendor, SimpleIcon>> = { claude: siClaude, muse: siMeta, langgraph: siLanggraph };
-const FALLBACK: Partial<Record<Vendor, LucideIcon>> = { hermes: Feather, script: FileCode2 };
-
-/** The logo of the agent behind a person or business, in the current text colour. */
-export function VendorIcon({ vendor, className = "size-3.5" }: { vendor?: Vendor; className?: string }) {
-  const brand = vendor && BRAND[vendor];
-  if (brand) {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-        <path d={brand.path} />
-      </svg>
-    );
-  }
-  const Icon = (vendor && FALLBACK[vendor]) || Bot;
-  return <Icon aria-hidden className={className} />;
-}
-
-/** What each agent is in the story, shown instead of people's names. */
-export const ROLE: Record<string, string> = {
-  tu: "Tú",
-  ana: "Tu agente",
-  luis: "Amigo",
-  sofi: "Amiga",
-  taqueria: "Restaurante",
-  promo: "Spam",
-  impostor: "Impostor",
-};
-
 // The apps' own icons, taken from the installed Claude, Hermes Agent and Muse apps.
 const APP: Partial<Record<Vendor, StaticImageData>> = { claude: claudeApp, hermes: hermesApp, muse: museApp };
 
-/** An agent's app icon as a rounded tile; a vendor without an app gets its logo on a dark tile. */
+/** An agent's app icon as a rounded tile; a shop without an app gets a storefront. */
 export function AppIcon({ vendor, size }: { vendor?: Vendor; size: number }) {
   const app = vendor && APP[vendor];
-  const tile = vendor === "hermes" ? "bg-white" : app ? "" : "border border-line-strong bg-surface text-ink-2";
+  const Icon = vendor === "script" ? Store : Bot;
   return (
-    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-[22%] ${tile}`} style={{ width: size, height: size }}>
-      {app ? <Image src={app} alt="" width={size} height={size} /> : <VendorIcon vendor={vendor} className="size-1/2" />}
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-[24%] shadow-[0_0_0_1px_rgb(0_0_0/0.06)] ${app ? "bg-white" : "bg-bubble text-ink-2"}`} style={{ width: size, height: size }}>
+      {app ? (
+        <Image src={app} alt="" width={size} height={size} />
+      ) : (
+        <Icon aria-hidden className="size-1/2" />
+      )}
+    </span>
+  );
+}
+
+/** Neo's own tile. */
+export function NeoIcon({ size }: { size: number }) {
+  return (
+    <span className="grid shrink-0 place-items-center rounded-[24%] bg-linear-to-b from-[#2f95ff] to-[#0060d6] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]" style={{ width: size, height: size }}>
+      <ShieldCheck aria-hidden className="size-[56%]" strokeWidth={2.1} />
+    </span>
+  );
+}
+
+/** What is for sale, drawn: amber when the offer is good, grey when it was stopped. */
+export function Perfume({ stopped }: { stopped: boolean }) {
+  return (
+    <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${stopped ? "bg-fill text-ink-3" : "bg-[#fff1dc] text-amber"}`}>
+      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden className="size-7">
+        <rect x="12.5" y="3" width="7" height="5" rx="1.6" />
+        <rect x="11" y="9" width="10" height="2.6" rx="1" opacity="0.55" />
+        <rect x="6.5" y="12.5" width="19" height="16.5" rx="5.5" opacity="0.28" />
+        <path d="M6.5 19.5h19V23.500a5.500 5.500 0 0 1-5.500 5.500h-8a5.500 5.500 0 0 1-5.500-5.500z" opacity="0.75" />
+      </svg>
     </span>
   );
 }

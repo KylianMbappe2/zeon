@@ -903,7 +903,7 @@ wheels = [
 ]
 
 [[package]]
-name = "zeon-taqueria"
+name = "zeon-tienda"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

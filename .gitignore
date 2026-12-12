@@ -54,7 +54,7 @@ next-env.d.ts
 recordings/last-*.json
 .e2e/
 
-# agents/taqueria (uv)
+# agents/tienda (uv)
 .venv/
 __pycache__/
 .pytest_cache/

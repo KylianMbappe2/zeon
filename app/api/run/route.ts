@@ -7,7 +7,7 @@ import { getSql } from "@/src/db/client";
 import { saveRun } from "@/src/db/runs";
 import { endRun, tryStartRun } from "@/src/run-lock";
 import { buildLiveDeps, currentApprovals } from "@/src/scenario/build-live";
-import { runTacos } from "@/src/scenario/tacos";
+import { runCompras } from "@/src/scenario/compras";
 
 const encoder = new TextEncoder();
 const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
@@ -48,8 +48,8 @@ function liveRun() {
         }
       });
       Promise.resolve()
-        .then(() => runTacos(buildLiveDeps(bus)))
-        .catch((e: Error) => bus.emit({ kind: "error", actor: "ana", data: { message: e.message } }))
+        .then(() => runCompras(buildLiveDeps(bus)))
+        .catch((e: Error) => bus.emit({ kind: "error", actor: "neo", data: { message: e.message } }))
         .then(async () => {
           const events = bus.events();
           await writeFile(join(process.cwd(), "recordings/last-run.json"), JSON.stringify(events, null, 2));

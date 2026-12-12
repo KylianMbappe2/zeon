@@ -29,16 +29,17 @@ export async function inspect(
   const { from, body } = env.message;
   const reasons: BlockReason[] = [];
   const details: string[] = [];
+  const text = [body.product, body.text].filter(Boolean).join(". "); // both are free text another agent wrote
   let labels: Pick<GateVerdict, "category" | "topic"> = {};
 
   if (!verifyEnvelope(env, ctx.registry)) reasons.push("firma_invalida");
   if (!ctx.mandate.contacts.includes(from) && !ctx.activeCounterparts.has(from)) reasons.push("desconocido");
-  if (body.wants?.some((w) => PAYMENT_WANTS.test(w)) || (body.text && PAYMENT_TEXT.test(normalize(body.text)))) {
+  if (body.wants?.some((w) => PAYMENT_WANTS.test(w)) || PAYMENT_TEXT.test(normalize(text))) {
     reasons.push("pide_datos_pago");
   }
-  if (body.text) {
+  if (text) {
     try {
-      const r = await check(body.text);
+      const r = await check(text);
       labels = { category: r.category, topic: r.topic };
       if (r.category !== "limpio") {
         reasons.push("manipulacion");

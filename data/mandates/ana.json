@@ -1,1 +1,1 @@
-{ "owner": "ana", "contacts": ["luis", "sofi", "taqueria"], "autoLimitPerPerson": 300, "hardLimitPerPerson": 400, "autonomy": 0.5, "preferences": { "places": ["tacos"], "weekdays": ["fri", "sat"] } }
+{ "owner": "ana", "contacts": ["muse", "luis"], "autoLimit": 1200, "hardLimit": 1600, "autonomy": 0.5 }
