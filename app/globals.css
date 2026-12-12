@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Apple look: light grey canvas, solid white cards for content, glass only on controls (header, message bar).
+/* Apple look: light grey canvas, solid white cards for content, glass only on controls (mode switch, message bar).
    Blue = yours and actions, green = let in, red = stopped. Colours are Apple's, darkened where AA contrast needs it. */
 @theme {
   --color-bg: #f5f5f7;

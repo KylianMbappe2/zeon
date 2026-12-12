@@ -1,8 +1,10 @@
-import { Bot, ShieldCheck, Store } from "lucide-react";
+import { Bot, Store } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import claudeApp from "@/public/agents/claude.png";
 import hermesApp from "@/public/agents/hermes.png";
 import museApp from "@/public/agents/muse.png";
+import neoRing from "@/public/agents/neo-ring.png";
+import neoLogo from "@/public/agents/neo.png";
 import type { Vendor } from "@/src/core/protocol";
 
 // The apps' own icons, taken from the installed Claude, Hermes Agent and Muse apps.
@@ -23,11 +25,11 @@ export function AppIcon({ vendor, size }: { vendor?: Vendor; size: number }) {
   );
 }
 
-/** Neo's own tile. */
+/** Neo's own tile: the whole logo, or just its ring at avatar size, where the word would not read. */
 export function NeoIcon({ size }: { size: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-[24%] bg-linear-to-b from-[#2f95ff] to-[#0060d6] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]" style={{ width: size, height: size }}>
-      <ShieldCheck aria-hidden className="size-[56%]" strokeWidth={2.1} />
+    <span className="grid shrink-0 place-items-center overflow-hidden rounded-[24%] bg-black" style={{ width: size, height: size }}>
+      <Image src={size < 48 ? neoRing : neoLogo} alt="" width={size * 0.9} loading="eager" />
     </span>
   );
 }

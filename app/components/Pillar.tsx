@@ -11,7 +11,7 @@ export function Pillar({ vendor, name, role, simulated, label, Icon, note, empty
   label: string; Icon: LucideIcon; note?: string; empty: string; children: ReactNode[];
 }) {
   return (
-    <section aria-label={name} className="relative flex min-h-0 flex-col px-5 pt-6 pb-5">
+    <section aria-label={name} className="relative flex min-h-0 flex-col px-5 pt-4 pb-5">
       <div className="relative flex flex-col items-center text-center">
         <AppIcon vendor={vendor} size={64} />
         <h2 className="mt-2.5 text-[17px] leading-tight font-semibold">{name}</h2>

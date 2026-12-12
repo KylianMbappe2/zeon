@@ -21,7 +21,7 @@ const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam
 function Wire({ side, last }: { side: "left" | "right"; last?: TimelineItem }) {
   const rightwards = (last?.to === "neo") === (side === "left");
   return (
-    <span aria-hidden className={`absolute top-14 hidden h-[3px] -translate-y-1/2 bg-blue/25 lg:block ${side === "left" ? "right-1/2 left-40" : "right-40 left-1/2"}`}>
+    <span aria-hidden className={`absolute top-12 hidden h-[3px] -translate-y-1/2 bg-blue/25 lg:block ${side === "left" ? "right-1/2 left-40" : "right-40 left-1/2"}`}>
       {last && <span key={last.seq} className={`travel absolute -top-[5px] size-[13px] -translate-x-1/2 rounded-full ${last.tone === "blocked" ? "bg-red" : "bg-blue"} ${rightwards ? "" : "[animation-direction:reverse]"}`} />}
     </span>
   );
@@ -97,8 +97,8 @@ export default function Home() {
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen">
-      <header className="glass sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-2 lg:px-8">
-        <h1 className="text-[19px] font-semibold tracking-tight">Neo</h1>
+      <header className="flex justify-end px-5 pt-3 lg:px-8">
+        <h1 className="sr-only">Neo</h1>
         <ModeSwitch mode={mode} running={running} onMode={setMode} />
       </header>
       <div className="relative mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
@@ -109,10 +109,10 @@ export default function Home() {
             <OfferCard key={it.seq} it={it} shop={agents[it.from]?.owner ?? it.from} />
           ))}
         </Pillar>
-        <section aria-labelledby="neo-title" className="order-first flex min-h-0 flex-col px-4 pt-6 pb-4 lg:order-none lg:px-0">
+        <section aria-labelledby="neo-title" className="order-first flex min-h-0 flex-col px-4 pt-2 pb-4 lg:order-none lg:px-0">
           <div className="relative flex flex-col items-center text-center">
             <span className="relative">
-              <NeoIcon size={64} />
+              <NeoIcon size={80} />
               {view.blockedCount > 0 && (
                 <span className="absolute -right-2.5 -bottom-2 flex h-7 items-center gap-0.5 rounded-full border-[3px] border-bg bg-red px-1.5 text-xs font-semibold text-white tabular-nums">
                   <ShieldX aria-hidden className="size-3.5" />
@@ -121,10 +121,10 @@ export default function Home() {
                 </span>
               )}
             </span>
-            <h2 id="neo-title" className="mt-2.5 text-[17px] leading-tight font-semibold">
+            <h2 id="neo-title" className="sr-only">
               Neo
             </h2>
-            <ul aria-label="Subagentes" className="mt-1 flex flex-wrap justify-center gap-1.5 text-xs text-ink-3">
+            <ul aria-label="Subagentes" className="mt-3.5 flex flex-wrap justify-center gap-1.5 text-xs text-ink-3">
               <li className="flex items-center gap-1.5 py-0.5">
                 <AppIcon vendor="claude" size={16} /> Claude
               </li>

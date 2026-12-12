@@ -5,10 +5,10 @@ export type Mode = "live" | "replay";
 /** Live or recorded: an iOS segmented control. */
 export function ModeSwitch({ mode, running, onMode }: { mode: Mode; running: boolean; onMode: (m: Mode) => void }) {
   return (
-    <fieldset className="flex rounded-full bg-fill p-0.5 disabled:opacity-60" disabled={running}>
+    <fieldset className="glass flex rounded-full p-1 disabled:opacity-60" disabled={running}>
       <legend className="sr-only">Modo</legend>
       {(["live", "replay"] as const).map((m) => (
-        <label key={m} className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors has-focus-visible:outline-3 has-focus-visible:outline-blue/60 ${mode === m ? "bg-card text-ink shadow-[0_1px_4px_rgb(0_0_0/0.16)]" : "text-ink-2 hover:text-ink"}`}>
+        <label key={m} className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors has-focus-visible:outline-3 has-focus-visible:outline-blue/60 ${mode === m ? "bg-fill text-ink" : "text-ink-2 hover:text-ink"}`}>
           <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => onMode(m)} className="sr-only" />
           {m === "live" ? "En vivo" : "Repetición"}
         </label>
