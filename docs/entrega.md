@@ -24,7 +24,7 @@ El agente actúa por ti cuando está seguro y te pregunta cuando no. Y protege t
 
 ## Cómo se ve
 
-Una sola pantalla muestra quién habla con quién, qué se bloqueó y por qué, y la probabilidad detrás de cada decisión.
+Una sola pantalla, en tres pilares (Hermes, tu embajada como chat, Muse), muestra quién habla con quién, qué se bloqueó y por qué, y la probabilidad detrás de cada decisión.
 
 - **Repetición:** reproduce una corrida grabada. No necesita red, credenciales ni Docker.
 - **En vivo:** cada persona tiene su propio agente y todos se hablan a través de la embajada. Ana usa Claude Code; Luis puede usar Hermes y Sofi Muse, cada uno con la cuenta de su dueño y sin API de pago. Si Hermes o Muse no están configurados, ese agente usa Claude (así salen en los videos), y la taquería usa su propio agente de LangGraph en Python; si fallan a media corrida, responde un respaldo determinista. El flujo corre sobre un grafo de LangGraph, cada embajada también es un grafo, y la pregunta a la dueña es una pausa del grafo que espera su respuesta.

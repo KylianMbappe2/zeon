@@ -18,6 +18,7 @@ export interface TimelineItem {
   specialist?: string;
   decision?: { pApprove: number; threshold: number | null; verdict: "act" | "ask" };
   isMessage?: boolean; // only allowed messages take a route and a decision
+  quote?: string; // what a blocked sender tried to say
 }
 
 export interface AgentView {
@@ -30,15 +31,6 @@ export interface AgentView {
   simulated: boolean;
 }
 
-export interface Step {
-  id: string;
-  icon: IconName;
-  title: string;
-  status: "todo" | "now" | "done";
-  who: ("tu" | AgentId)[]; // "tu" is Ana herself; the rest are agents
-  alert?: boolean; // waiting on the human
-}
-
 export interface ViewState {
   agents: Record<AgentId, AgentView>;
   timeline: TimelineItem[];
@@ -47,32 +39,8 @@ export interface ViewState {
   blockedCount: number;
   finished: boolean;
   negotiation: { asked?: number; limit?: number; offers: number[]; agreed?: number; verified: boolean };
-  steps: Step[];
   /** The exchange to draw on the network: sender → embassy → receiver; a block stops at the embassy. */
   link: { from: AgentId; to: AgentId; blocked: boolean } | null;
-}
-
-interface Progress {
-  asked: boolean;
-  booking: boolean;
-  answered: boolean;
-}
-
-/** The dinner as 7 steps, so the story reads at a glance; the timeline keeps the detail. */
-function workflow(s: ViewState, f: Progress): Step[] {
-  const n = s.negotiation;
-  const steps: (Omit<Step, "status"> & { done: boolean })[] = [
-    { id: "pedido", icon: "request", title: "Pides un plan", who: ["tu", "ana"], done: f.asked },
-    { id: "horario", icon: "schedule", title: "Acordar horario", who: ["ana", "luis", "sofi"], done: f.booking },
-    { id: "mesa", icon: "reservation", title: "Pedir mesa", who: ["ana", "taqueria"], done: n.asked !== undefined },
-    { id: "portero", icon: "portero", title: "Portero", who: ["ana", "promo", "impostor"], done: s.blockedCount > 0 || f.answered },
-    { id: "decide", icon: "ask", title: "Tú decides", who: ["tu"], done: f.answered, alert: Boolean(s.pendingApproval) },
-    { id: "negocia", icon: "negotiate", title: "Negociar", who: ["ana", "taqueria"], done: n.agreed !== undefined },
-    { id: "verifica", icon: "verified", title: "Verificar", who: ["ana", "taqueria"], done: n.verified },
-  ];
-  const started = Object.keys(s.agents).length > 0;
-  const now = s.finished || !started ? -1 : steps.findLastIndex((p) => p.done) + 1;
-  return steps.map(({ done, ...p }, i) => ({ ...p, status: done ? "done" : i === now ? "now" : "todo" }));
 }
 
 const REASONS: Record<string, string> = {
@@ -112,8 +80,7 @@ function messageTitle(type: string, topic: string, b: Body, human: boolean): { t
 }
 
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, steps: [], link: null };
-  const f: Progress = { asked: false, booking: false, answered: false };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, link: null };
   const push = (item: Omit<TimelineItem, "seq">, e: BusEvent) => s.timeline.push({ seq: e.seq, ...item });
   const lastMessage = (actor: AgentId, free: "specialist" | "decision") => s.timeline.findLast((i) => i.actor === actor && i.isMessage && !i[free]);
 
@@ -140,8 +107,6 @@ export function reduceEvents(events: BusEvent[]): ViewState {
           else if (d.type === "counter") n.offers.push(price);
           else if (d.type === "accept") n.agreed = price;
         }
-        if (d.human) f.asked = true;
-        if (d.topic === "reservation" && d.type === "request") f.booking = true;
         const icon: IconName = d.human ? "request" : (TOPIC_ICON[d.topic] ?? "message");
         push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.human ? "tu" : d.from, to: d.human ? d.from : d.to, title, detail, isMessage: !d.human }, e);
         break;
@@ -165,7 +130,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       }
       case "blocked":
         s.blockedCount++;
-        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Bloqueado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · ") }, e);
+        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Bloqueado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text }, e);
         break;
       case "approval_requested":
         s.pendingApproval = { id: d.id, question: d.question, amountPerPerson: d.amountPerPerson };
@@ -173,7 +138,6 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "approval_resolved":
         s.pendingApproval = null;
-        f.answered = true;
         push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "ask", from: "tu", to: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Dijiste que sí" : "Dijiste que no" }, e);
         break;
       case "home_agent":
@@ -201,7 +165,6 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       if (last && s.agents[last.actor]) s.agents[last.actor].status = "thinking";
     }
   }
-  s.steps = workflow(s, f);
   const last = s.timeline.findLast((i) => i.to !== undefined);
   s.link = !s.finished && last?.to ? { from: last.from, to: last.to, blocked: last.tone === "blocked" } : null;
   return s;

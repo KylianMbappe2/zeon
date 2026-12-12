@@ -88,7 +88,7 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
 8. Pagar o compartir datos de pago **siempre** pregunta.
 9. El flujo de la cena corre como un **grafo de LangGraph.js** (`StateGraph`), y cada Embajada también es un grafo (recibir y decidir). La taquería puede ser su propio agente, un grafo de LangGraph en Python que habla con la embajada por HTTP. La pregunta a la dueña es un `interrupt()` del grafo y se reanuda con su respuesta.
-10. Un **bus de eventos** lleva todo a la pantalla por SSE. Arriba, un flujo de 7 pasos resume la cena. A la izquierda, una red con la embajada al centro muestra cada agente con su logo y su papel, sin nombres, y enciende la línea del mensaje que pasa (naranja si lo bloquea). Abajo, la línea de tiempo da el detalle.
+10. Un **bus de eventos** lleva todo a la pantalla por SSE. La pantalla son tres pilares: el agente de Hermes a la izquierda y el de Muse a la derecha, con el ícono de su app, y en medio la embajada como un chat (tu pedido, lo que dicen y piensan los agentes, la pregunta y la bitácora), con el precio arriba. Cuando la embajada frena a Hermes o a Muse, su cable al centro se pone naranja y su pilar muestra qué intentó decir. Los íconos de Claude, Hermes y Muse salen de sus apps (`public/agents/`).
     Los dos intrusos de la demo, un agente de Hermes que pide la tarjeta y uno de Muse que dice ser la taquería, son guion; la pantalla los marca como "simulado".
 11. **Postgres** guarda las reservas (que el verificador comprueba) y las corridas en vivo.
 

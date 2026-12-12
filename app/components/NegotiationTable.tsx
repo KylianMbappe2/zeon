@@ -1,39 +1,30 @@
 import { BadgeCheck } from "lucide-react";
 import type { ViewState } from "@/src/view/view-state";
 
+/** The price at a glance, once the restaurant names one. */
 export function NegotiationTable({ n }: { n: ViewState["negotiation"] }) {
   if (n.asked === undefined) return null;
-  const rows: { label: string; value: number; note?: string; strong?: boolean }[] = [{ label: "El restaurante pide", value: n.asked }];
-  if (n.limit !== undefined) rows.push({ label: "Tu límite", value: n.limit, note: "solo lo ves tú" });
-  for (const o of n.offers) rows.push({ label: "Tu agente ofrece", value: o });
-  if (n.agreed !== undefined) rows.push({ label: "Acuerdo", value: n.agreed, note: n.verified ? "verificado" : undefined, strong: true });
-  const max = Math.max(1, ...rows.map((r) => r.value));
+  const offer = n.offers.at(-1);
+  const cells: { label: string; value: number; strong?: boolean }[] = [{ label: "Restaurante pide", value: n.asked }];
+  if (n.limit !== undefined) cells.push({ label: "Tu límite · solo tú", value: n.limit });
+  if (offer !== undefined) cells.push({ label: "Tu agente ofrece", value: offer });
+  if (n.agreed !== undefined) cells.push({ label: n.verified ? "Acuerdo verificado" : "Acuerdo", value: n.agreed, strong: true });
   return (
-    <section aria-labelledby="mesa-title" className="rounded-xl border border-line bg-surface p-4">
-      <h3 id="mesa-title" className="mb-3 label-caps text-ink-3">
+    <section aria-labelledby="mesa-title" className="mt-4 flex justify-center">
+      <h3 id="mesa-title" className="sr-only">
         Mesa de negociación
       </h3>
-      <div className="space-y-3">
-        {rows.map((r, i) => (
-          <div key={i}>
-            <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className={r.strong ? "font-medium text-ink" : "text-ink-2"}>
-                {r.label}
-                {r.note && (
-                  <span className="ml-2 inline-flex items-center gap-1 font-mono text-xs text-ink-3">
-                    {r.note === "verificado" && <BadgeCheck aria-hidden className="size-3.5" />}
-                    {r.note}
-                  </span>
-                )}
-              </span>
-              <span className="font-mono text-ink">${r.value}</span>
-            </div>
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
-              <div className={`h-full ${r.strong ? "bg-ink" : "bg-ink-3"}`} style={{ width: `${(r.value / max) * 100}%` }} />
-            </div>
+      <dl className="flex divide-x divide-line rounded-xl border border-line">
+        {cells.map((c) => (
+          <div key={c.label} className="px-4 py-2 text-center">
+            <dt className="flex items-center justify-center gap-1 font-mono text-[11px] text-ink-3">
+              {c.strong && n.verified && <BadgeCheck aria-hidden className="size-3" />}
+              {c.label}
+            </dt>
+            <dd className={`font-mono text-base tabular-nums ${c.strong ? "text-ink" : "text-ink-2"}`}>${c.value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
     </section>
   );
 }

@@ -12,13 +12,11 @@
 
 Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue hablando.
 
-Arriba está el **flujo de 7 pasos** (pides → horario → mesa → portero → tú decides → negociar → verificar). Cada paso se enciende cuando empieza, muestra con logos qué agentes participan (Claude, Hermes, Muse, LangGraph) y queda marcado al terminar.
-
-A la izquierda está la **red**: la embajada al centro y seis agentes alrededor, sin nombres, solo su logo y su papel. Arriba está tu agente; a la derecha, los de tus amigos; abajo, el restaurante; a la izquierda, los intrusos. Cada mensaje se enciende en su línea al pasar por la embajada; si lo bloquea, la línea se pone naranja y se detiene en el centro. Si te pierdes, señala la red o el paso encendido.
+La pantalla son **tres pilares**: a la izquierda el agente de Hermes, a la derecha el de Muse, cada uno con el ícono de su app, y en medio tu embajada. La embajada es un **chat**: tu pedido a la derecha y, a la izquierda, lo que tu agente, los de tus amigos y el restaurante dicen y piensan, sin nombres, solo su logo y su papel. Arriba del chat, el precio: lo que pide el restaurante, tu límite (solo lo ves tú), la oferta y el acuerdo. Cuando la embajada frena a Hermes o a Muse, su cable hacia el centro se pone naranja y su pilar muestra qué intentó decir y por qué no pasó. Si te pierdes, señala los cables.
 
 | Qué pasa en pantalla | Qué decir |
 |---|---|
-| Pulsa **Iniciar**. Aparecen los agentes. | "Nadie habla directo con tu agente: todo pasa por la embajada del centro. Tu agente y los de tus amigos corren en Claude Code, con la suscripción de cada uno, sin API de pago. El restaurante tiene su propio agente, hecho con LangGraph en Python. Y a la izquierda hay dos intrusos: uno con el logo de Hermes y otro con el de Muse." |
+| Pulsa **Iniciar**. Aparecen los agentes. | "Nadie habla directo con tu agente: todo pasa por la embajada del centro. Tu agente y los de tus amigos corren en Claude Code, con la suscripción de cada uno, sin API de pago. El restaurante tiene su propio agente, hecho con LangGraph en Python. Y a los lados hay dos agentes ajenos: uno de Hermes y otro de Muse." |
 | Ana: "Organiza algo con Luis y Sofi la próxima semana, algo barato." | "Ana solo dice esto." |
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |

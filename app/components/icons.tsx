@@ -1,43 +1,10 @@
-import {
-  BadgeCheck,
-  Bot,
-  Brain,
-  CalendarDays,
-  CircleX,
-  CreditCard,
-  Feather,
-  FileCode2,
-  Gauge,
-  Hand,
-  Handshake,
-  MessageCircle,
-  MessageSquareText,
-  ShieldCheck,
-  ShieldX,
-  TriangleAlert,
-  Utensils,
-  type LucideIcon,
-} from "lucide-react";
+import { Bot, Feather, FileCode2, type LucideIcon } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
 import { siClaude, siLanggraph, siMeta, type SimpleIcon } from "simple-icons";
+import claudeApp from "@/public/agents/claude.png";
+import hermesApp from "@/public/agents/hermes.png";
+import museApp from "@/public/agents/muse.png";
 import type { Vendor } from "@/src/core/protocol";
-import type { IconName } from "@/src/view/view-state";
-
-export const ICON: Record<IconName, LucideIcon> = {
-  request: MessageSquareText,
-  schedule: CalendarDays,
-  reservation: Utensils,
-  payment: CreditCard,
-  message: MessageCircle,
-  thought: Brain,
-  decision: Gauge,
-  blocked: ShieldX,
-  ask: Hand,
-  verified: BadgeCheck,
-  failed: CircleX,
-  error: TriangleAlert,
-  portero: ShieldCheck,
-  negotiate: Handshake,
-};
 
 export const VENDOR_NAME: Record<Vendor, string> = { muse: "Muse", claude: "Claude", hermes: "Hermes", langgraph: "LangGraph · Py", script: "Guion" };
 
@@ -69,3 +36,17 @@ export const ROLE: Record<string, string> = {
   promo: "Spam",
   impostor: "Impostor",
 };
+
+// The apps' own icons, taken from the installed Claude, Hermes Agent and Muse apps.
+const APP: Partial<Record<Vendor, StaticImageData>> = { claude: claudeApp, hermes: hermesApp, muse: museApp };
+
+/** An agent's app icon as a rounded tile; a vendor without an app gets its logo on a dark tile. */
+export function AppIcon({ vendor, size }: { vendor?: Vendor; size: number }) {
+  const app = vendor && APP[vendor];
+  const tile = vendor === "hermes" ? "bg-white" : app ? "" : "border border-line-strong bg-surface text-ink-2";
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-[22%] ${tile}`} style={{ width: size, height: size }}>
+      {app ? <Image src={app} alt="" width={size} height={size} /> : <VendorIcon vendor={vendor} className="size-1/2" />}
+    </span>
+  );
+}
