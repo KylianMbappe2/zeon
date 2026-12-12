@@ -10,12 +10,14 @@
     "test": "vitest run --exclude \"tests/db/**\" --exclude \".claude/**\"",
     "test:db": "vitest run tests/db",
     "test:e2e": "e2e run",
+    "puente": "tsx scripts/puente.ts",
     "db:up": "docker compose up -d --wait"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@langchain/core": "^1.5.4",
     "@langchain/langgraph": "^1.7.9",
+    "@modelcontextprotocol/server": "2.4.0",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
     "postgres": "^4.3.0",

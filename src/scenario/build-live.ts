@@ -26,7 +26,7 @@ const MUSE_AUTH = join(homedir(), ".config/zeon/muse-ana.json");
 
 export function buildLiveDeps(
   bus: Bus,
-  opts: { llmFactory?: (o: ClaudeCodeOptions) => Llm; museAuthExists?: () => boolean; hermesConfig?: () => { provider: string; model: string } | undefined } = {},
+  opts: { llmFactory?: (o: ClaudeCodeOptions) => Llm; museAuthExists?: () => boolean; hermesConfig?: () => { provider: string; model: string } | undefined; approvalMs?: number } = {},
 ): ComprasDeps {
   const factory = opts.llmFactory ?? createClaudeCodeLlm;
   const llm = (name: string, o: ClaudeCodeOptions = {}): Llm => {
@@ -54,7 +54,7 @@ export function buildLiveDeps(
   const config = (opts.hermesConfig ?? (() => (provider && model ? { provider, model } : undefined)))();
   const stranger: HomeAgent = config ? createHermesAgent({ id: "hermes", timeoutMs: 20_000, ...config }) : createClaudeHomeAgent({ id: "hermes", profile: "", llm: llm("hermes", { model: "haiku" }) });
 
-  const approvals = createApprovalGate(bus, { timeoutMs: 120_000 });
+  const approvals = createApprovalGate(bus, { timeoutMs: opts.approvalMs ?? 120_000 });
   globalThis.__zeonApprovals = approvals;
 
   return {

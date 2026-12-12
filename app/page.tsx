@@ -47,6 +47,19 @@ export default function Home() {
       .catch(() => {}); // no cast: the pillars just wait for a search
   }, []);
 
+  // Searches you start in your own Muse app arrive here by themselves.
+  useEffect(() => {
+    if (mode !== "live") return;
+    const es = new EventSource("/api/watch");
+    es.onmessage = (m) => {
+      const e = JSON.parse(m.data) as BusEvent;
+      if (e.seq === 1) setNotice(null);
+      setEvents((prev) => (e.seq === 1 ? [e] : [...prev, e]));
+      setRunning(e.kind !== "done" && e.kind !== "error");
+    };
+    return () => es.close();
+  }, [mode]);
+
   function start(request: string) {
     source.current?.close();
     setEvents([]);

@@ -1,18 +1,12 @@
-import { randomUUID } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Bus, pace, replay, type BusEvent } from "@/src/core/bus";
 import { crossSite } from "@/src/cross-site";
-import { getSql } from "@/src/db/client";
-import { saveRun } from "@/src/db/runs";
-import { endRun, tryStartRun } from "@/src/run-lock";
+import { tryStartRun } from "@/src/run-lock";
 import { buildLiveDeps, currentApprovals } from "@/src/scenario/build-live";
-import { runCompras } from "@/src/scenario/compras";
+import { runAndSave } from "@/src/scenario/live-run";
+import { sse, SSE_HEADERS } from "@/src/sse";
 import { MAX_REQUEST } from "@/src/view/view-state";
-
-const encoder = new TextEncoder();
-const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
-const HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive" };
 
 export async function GET(req: Request) {
   const denied = crossSite(req);
@@ -34,7 +28,7 @@ async function replayRun(speed: number) {
       controller.close();
     },
   });
-  return new Response(stream, { headers: HEADERS });
+  return new Response(stream, { headers: SSE_HEADERS });
 }
 
 function liveRun(request: string) {
@@ -51,24 +45,14 @@ function liveRun(request: string) {
           open = false; // the viewer left; the run keeps going and is still recorded
         }
       });
-      Promise.resolve()
-        .then(() => runCompras(buildLiveDeps(bus), request))
-        .catch((e: Error) => bus.emit({ kind: "error", actor: "neo", data: { message: e.message } }))
-        .then(async () => {
-          const events = bus.events();
-          await writeFile(join(process.cwd(), "recordings/last-run.json"), JSON.stringify(events, null, 2));
-          await saveRun(getSql(), { id: randomUUID(), mode: "live", events });
-        })
-        .catch((e) => console.error("no se pudo guardar la corrida", e))
-        .finally(() => {
-          endRun();
-          if (open) controller.close();
-        });
+      void runAndSave(() => buildLiveDeps(bus), bus, request).then(() => {
+        if (open) controller.close();
+      });
     },
     cancel() {
       open = false;
       currentApprovals()?.close(); // single-run lock makes this our gate; the viewer left (reload, closed tab): free the run lock in seconds, not after the 120 s timeout
     },
   });
-  return new Response(stream, { headers: HEADERS });
+  return new Response(stream, { headers: SSE_HEADERS });
 }

@@ -60,6 +60,16 @@ MUSE_AUTH_PATH=~/.config/zeon/muse-ana.json muse login
 
 Si Muse o Hermes fallan a media búsqueda, responde un texto de respaldo y la pantalla dice "respaldo". Lo mismo pasa si Hermes no quiere escribir el spam. Si el filtro no puede revisar algo, no pasa.
 
+### Usar tu app de Muse (puente)
+
+Neo también funciona como conector de la app de Muse. Le escribes a tu Muse, ella busca con su propia cuenta y le manda a Neo lo que encontró. La búsqueda aparece sola en la pantalla de Neo, y tu Muse solo recibe los links limpios.
+
+1. Con `pnpm dev` abierto, corre `pnpm puente` en otra terminal. Te da una ruta secreta, nueva cada vez.
+2. Muse se conecta desde internet, así que el puerto 3100 necesita un túnel https, por ejemplo `cloudflared tunnel --url http://127.0.0.1:3100`.
+3. En Muse abre **Configuración → Conectores → Añadir conector personalizado** y pega la dirección del túnel seguida de la ruta secreta.
+
+Por el túnel solo se llega al conector de Neo, no al resto de la app. Quien tenga la dirección completa puede gastar tu suscripción de Claude: no la compartas, y cierra el túnel al terminar. Por este camino los precios y los links los reporta Muse. Neo revisa la tienda, el producto y que el precio no sea raro, pero no puede comprobar que el buscador los haya mostrado.
+
 ### Pruebas y consola
 
 ```bash
