@@ -174,7 +174,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       case "approval_resolved":
         s.pendingApproval = null;
         f.answered = true;
-        push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "ask", from: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Dijiste que sí" : "Dijiste que no" }, e);
+        push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "ask", from: "tu", to: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Dijiste que sí" : "Dijiste que no" }, e);
         break;
       case "home_agent":
         if (s.agents[e.actor] && d.usedFallback) s.agents[e.actor].usedFallback = true;

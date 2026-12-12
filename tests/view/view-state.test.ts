@@ -183,3 +183,10 @@ describe("el pedido de la dueña", () => {
     expect(s.timeline[0]).toMatchObject({ from: "tu", to: "ana", title: "Le pides un plan", detail: "Organiza algo" });
   });
 });
+
+describe("tu respuesta", () => {
+  test("sale como tuya, hacia tu agente", () => {
+    const s = reduceEvents([roster, ev("approval_resolved", "ana", { approved: false })]);
+    expect(s.timeline.at(-1)).toMatchObject({ from: "tu", to: "ana", title: "Dijiste que no" });
+  });
+});
