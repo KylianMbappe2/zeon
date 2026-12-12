@@ -28,7 +28,7 @@ export function ApprovalCard({
           No
         </button>
         <button type="button" disabled={replay} onClick={() => onAnswer(true)} className={`${button} bg-blue text-white enabled:hover:brightness-110`}>
-          Sí, pásame el link
+          {approval.yes}
         </button>
       </div>
       {replay && <p className="mt-3 text-[13px] text-ink-3">Repetición: la respuesta viene de la grabación.</p>}

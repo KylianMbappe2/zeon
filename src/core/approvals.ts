@@ -2,7 +2,8 @@ import type { Bus } from "./bus";
 import type { AgentId } from "./protocol";
 
 export interface ApprovalGate {
-  request(q: { id: string; actor: AgentId; question: string }): Promise<boolean>;
+  /** `yes`: what the affirmative button says, when it is not the usual. */
+  request(q: { id: string; actor: AgentId; question: string; yes?: string }): Promise<boolean>;
   resolve(id: string, approved: boolean): boolean;
   /** Nobody is left to answer: settle what is pending, and anything asked later, as "no". */
   close(): void;

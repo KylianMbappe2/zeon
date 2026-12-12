@@ -34,9 +34,16 @@ describe("reduceEvents", () => {
     expect(s.timeline.at(-1)).toMatchObject({ tone: "blocked", from: "hermes", quote: "¡Gratis!", category: "suplantación", detail: "no lo conoces · intento de manipulación" });
   });
 
+  test("la negociación: de dónde partió el precio, dónde va y si se cerró", () => {
+    const said = (from: string, to: string, price: number) => ev("message", { from, to, body: { price, text: "x" } });
+    const steps = [roster, ev("negotiation", { with: "bazar", price: 1990 }), said("neo", "bazar", 1620), said("bazar", "neo", 1850)];
+    expect(reduceEvents(steps).negotiation).toEqual({ with: "bazar", start: 1990, price: 1850, closed: false });
+    expect(reduceEvents([...steps, ev("deal", { store: "Bazar Demo", price: 1850 })]).negotiation?.closed).toBe(true);
+  });
+
   test("la pregunta queda pendiente hasta la respuesta; el silencio se distingue de un no", () => {
     const ask = ev("approval_requested", { id: "a1", question: "¿Te paso el link?" });
-    expect(reduceEvents([roster, ask]).pendingApproval).toEqual({ id: "a1", question: "¿Te paso el link?" });
+    expect(reduceEvents([roster, ask]).pendingApproval).toEqual({ id: "a1", question: "¿Te paso el link?", yes: "Sí, pásame el link" });
     const s = reduceEvents([roster, ask, ev("approval_resolved", { id: "a1", approved: true, byTimeout: false })]);
     expect(s.pendingApproval).toBeNull();
     expect(s.timeline.at(-1)).toMatchObject({ from: "tu", title: "Sí, pásame el link" });

@@ -33,7 +33,7 @@ describe("buildLiveDeps", () => {
     await deps.muse.ask("hola");
     await deps.llm.structured(call);
     await deps.comparador.structured(call);
-    await deps.hermes[0].ask("hola");
+    await deps.hermes.ask("hola");
     expect(thoughts()).toEqual(["muse"]);
     expect(systems[0]).toMatch(/háblale de tú/);
     expect(systems[0]).toMatch(/no menciones JSON/i);
@@ -52,8 +52,9 @@ describe("buildLiveDeps", () => {
   });
 
   it("usa Hermes solo si hay proveedor; si no, lo interpreta Claude", () => {
-    expect(setup().deps.hermes.map((h) => [h.id, h.vendor])).toEqual([["hermes", "claude"], ["hermes2", "claude"]]);
-    expect(setup(() => false, () => ({ provider: "p", model: "m" })).deps.hermes.map((h) => h.vendor)).toEqual(["hermes", "hermes"]);
+    for (const id of ["hermes", "seller"] as const) expect(setup().deps[id].vendor).toBe("claude");
+    const { deps } = setup(() => false, () => ({ provider: "p", model: "m" }));
+    expect([deps.hermes.vendor, deps.seller.vendor]).toEqual(["hermes", "hermes"]);
   });
 
   it("guarda la causa de un fallo en el registro del servidor y la vuelve a lanzar", async () => {

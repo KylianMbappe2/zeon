@@ -9,12 +9,12 @@ import { Chat } from "./components/Chat";
 import { Composer, ModeSwitch, type Mode } from "./components/Composer";
 import { DoorTest } from "./components/DoorTest";
 import { AppIcon, NeoIcon } from "./components/icons";
-import { ListingCard, NoticeCard, Pillar } from "./components/Pillar";
+import { HaggleCard, ListingCard, NoticeCard, Pillar } from "./components/Pillar";
 import { SummaryPanel } from "./components/SummaryPanel";
 
 // Neo's subagents, and the event after which each one is at work.
-const SUBAGENTS = ["Antispam", "Comparador", "Notario"];
-const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam", listing: "Comparador", filtered: "", link: "Notario" };
+const SUBAGENTS = ["Antispam", "Negociador", "Comparador", "Notario"];
+const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam", listing: "Comparador", filtered: "", negotiation: "Negociador", approval_requested: "", link: "Notario" };
 
 /** The line between Neo and another agent; each message travels along it, red when Neo stops it. */
 function Wire({ side, last }: { side: "left" | "right"; last?: TimelineItem }) {
@@ -152,10 +152,10 @@ export default function Home() {
           </div>
           <DoorTest />
         </section>
-        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despiertos: alguien buscó" : "Dormidos hasta que alguien busque"} asleep={!view.searched} simulated={hermes.some(simulated)} count={Math.max(1, hermes.length)} label="Spam que intentaron mandarte" Icon={Bell} empty="Nada todavía">
+        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despiertos: alguien buscó" : "Dormidos hasta que alguien busque"} asleep={!view.searched} simulated={hermes.some(simulated)} count={Math.max(1, hermes.length)} label="Quieren venderte" Icon={Bell} empty="Nada todavía">
           {notices.map((it) => (
             <NoticeCard key={it.seq} it={it} vendor="hermes" sender={agents[it.from]?.owner ?? it.from} />
-          ))}
+          )).concat(view.negotiation ? [<HaggleCard key="trato" n={view.negotiation} vendor="hermes" seller={agents[view.negotiation.with]?.owner ?? ""} over={view.finished || Boolean(pending)} />] : [])}
         </Pillar>
       </div>
     </main>

@@ -9,6 +9,8 @@ export type EventKind =
   | "listing"
   | "filtered"
   | "chosen"
+  | "negotiation"
+  | "deal"
   | "approval_requested"
   | "approval_resolved"
   | "home_agent"

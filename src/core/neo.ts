@@ -16,6 +16,7 @@ export interface NeoDeps {
 
 const ReceiveState = Annotation.Root({
   env: Annotation<SignedEnvelope>(),
+  solicited: Annotation<boolean>(),
   verdict: Annotation<GateVerdict>(),
   route: Annotation<ReturnType<typeof route> | undefined>(),
 });
@@ -28,7 +29,7 @@ export class Neo {
     const { bus, registry, mandate, check } = deps;
     // The firewall: rules and the antispam subagent at the door, then the generalist blocks or admits and routes.
     this.receiveGraph = new StateGraph(ReceiveState)
-      .addNode("puerta", async (s) => ({ verdict: await inspect(s.env, { registry, mandate }, check) }))
+      .addNode("puerta", async (s) => ({ verdict: await inspect(s.env, { registry, mandate, solicited: s.solicited }, check) }))
       .addNode("generalista", (s) => ({ route: s.verdict.allowed ? route(s.verdict.topic) : undefined }))
       .addNode("bloquear", (s) => {
         const { from, to, type, topic, body } = s.env.message;
@@ -54,8 +55,9 @@ export class Neo {
     return this.deps.card.id;
   }
 
-  async receive(env: SignedEnvelope): Promise<GateVerdict & { specialist?: SpecialistId }> {
-    const { verdict, route: r } = await standalone(() => this.receiveGraph.invoke({ env }));
+  /** `solicited`: Neo asked this sender for a price, so its offers are answers. */
+  async receive(env: SignedEnvelope, solicited = false): Promise<GateVerdict & { specialist?: SpecialistId }> {
+    const { verdict, route: r } = await standalone(() => this.receiveGraph.invoke({ env, solicited }));
     return verdict.allowed ? { ...verdict, specialist: r?.specialist } : verdict;
   }
 }

@@ -17,7 +17,7 @@ const receive = async (from: typeof me, body: EnvoyMessage["body"]) => {
 
 test("mensaje permitido: emite message y route, y devuelve el especialista", async () => {
   const { verdict, events } = await receive(luis, { text: "¿En 900?" });
-  expect(verdict).toMatchObject({ allowed: true, reasons: [], specialist: "comparador" });
+  expect(verdict).toMatchObject({ allowed: true, reasons: [], specialist: "negociador" });
   expect(events.map((e) => e.kind)).toEqual(["message", "route"]);
   expect(events[0]).toMatchObject({ actor: "neo", data: { from: "luis", to: "neo", body: { text: "¿En 900?" } } });
 });

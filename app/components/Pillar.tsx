@@ -1,8 +1,8 @@
-import { Check, Moon, ShieldX, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Check, Handshake, Moon, ShieldX, ShoppingBag, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Vendor } from "@/src/core/protocol";
 import { money } from "@/src/core/money";
-import type { ListingView, TimelineItem } from "@/src/view/view-state";
+import type { ListingView, TimelineItem, ViewState } from "@/src/view/view-state";
 import { AppIcon } from "./icons";
 
 /** One agent beside Neo, or several of the same app: its icon, who it is, and what it brought or tried to send. */
@@ -66,6 +66,34 @@ export function ListingCard({ listing: { title, store, price, reason } }: { list
         {reason ? <ShieldX aria-hidden className="size-3.5 shrink-0" /> : <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={3} />}
         {reason ? `Descartado · ${reason}` : "Pasa"}
       </p>
+    </li>
+  );
+}
+
+/** The shop's agent Neo haggles with: where the price started and where it is now. */
+export function HaggleCard({ n: { start, price, closed }, vendor, seller, over }: { n: NonNullable<ViewState["negotiation"]>; vendor: Vendor; seller: string; over: boolean }) {
+  const saved = start - price;
+  return (
+    <li className="card enter p-3">
+      <div className="flex gap-3">
+        <AppIcon vendor={vendor} size={34} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{seller}</p>
+          <p className="mt-0.5 flex items-baseline gap-2 tabular-nums">
+            {saved > 0 && (
+              <s className="text-[15px] text-ink-3">
+                <span className="sr-only">Antes </span>
+                {money(start)}
+              </s>
+            )}
+            <span key={price} className="enter text-[22px] leading-tight font-semibold">{money(price)}</span>
+          </p>
+          <p className={`mt-1 flex items-center gap-1 text-xs font-semibold ${closed ? "text-green" : "text-blue"}`}>
+            {closed ? <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={3} /> : <Handshake aria-hidden className="size-3.5 shrink-0" />}
+            {closed ? `Trato cerrado · bajó ${money(saved)}` : over ? (saved > 0 ? `Bajó ${money(saved)}` : "No bajó") : "Negociando con Neo…"}
+          </p>
+        </div>
+      </div>
     </li>
   );
 }

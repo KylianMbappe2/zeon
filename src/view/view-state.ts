@@ -40,7 +40,9 @@ export interface AgentView {
 export interface ViewState {
   agents: Record<AgentId, AgentView>;
   timeline: TimelineItem[];
-  pendingApproval: { id: string; question: string } | null;
+  pendingApproval: { id: string; question: string; yes: string } | null;
+  /** Neo haggling with a shop's agent: where the price started, where it is, and whether you closed it. */
+  negotiation: { with: AgentId; start: number; price: number; closed: boolean } | null;
   summary: string | null;
   blockedCount: number;
   finished: boolean;
@@ -65,7 +67,7 @@ export const CATEGORY: Record<string, string> = { inyeccion: "inyección", supla
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, searched: false };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, negotiation: null, summary: null, blockedCount: 0, finished: false, searched: false };
 
   for (const e of events) {
     const d = e.data as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -80,6 +82,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       }
       case "message":
+        if (s.negotiation && s.negotiation.with === d.from && typeof d.body?.price === "number") s.negotiation.price = d.body.price;
         push({ tone: "info", from: d.human ? "tu" : d.from, to: d.human ? d.from : d.to, title: d.body?.text ?? "" });
         break;
       case "search":
@@ -97,17 +100,24 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       case "chosen":
         push({ tone: "info", from: "muse", to: "neo", title: d.price === null ? `Me quedo con el de ${d.store}.` : `Me quedo con el de ${d.store}, ${money(d.price)}.` });
         break;
+      case "negotiation":
+        s.negotiation = { with: d.with, start: d.price, price: d.price, closed: false };
+        push({ tone: "info", from: e.actor, title: "Voy a negociar por ti. Nunca digo tu tope." });
+        break;
+      case "deal":
+        if (s.negotiation) s.negotiation.closed = true;
+        break;
       case "blocked":
         s.blockedCount++;
         push({ tone: "blocked", from: d.from, to: d.to, title: "Frenado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text, ...(d.category ? { category: CATEGORY[d.category] ?? d.category } : {}) });
         break;
       case "approval_requested":
-        s.pendingApproval = { id: d.id, question: d.question };
+        s.pendingApproval = { id: d.id, question: d.question, yes: d.yes ?? "Sí, pásame el link" };
         push({ tone: "info", from: e.actor, title: d.question });
         break;
       case "approval_resolved":
+        push({ tone: d.approved ? "accept" : "reject", from: "tu", to: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? (s.pendingApproval?.yes ?? "Sí") : "No" });
         s.pendingApproval = null;
-        push({ tone: d.approved ? "accept" : "reject", from: "tu", to: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Sí, pásame el link" : "No" });
         break;
       case "link":
         // a second link goes under the same message

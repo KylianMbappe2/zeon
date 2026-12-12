@@ -18,6 +18,12 @@ test("con dos links nombra las dos tiendas y exige el precio que sí se vio", as
   expect((await summarize(two, fakeLlm(() => ({ text: "Dos links, uno en $1,099." })))).usedFallback).toBe(true);
 });
 
+test("un trato va primero y su precio es el que no puede faltar", async () => {
+  const dealt = { ...facts, deal: { store: "Bazar Demo", price: 950 } };
+  expect((await summarize(dealt, broken)).text).toMatch(/^Acordé \$950 con Bazar Demo\. Perfume en Sears/);
+  expect((await summarize(dealt, fakeLlm(() => ({ text: "Perfume en Sears por $1,080." })))).usedFallback).toBe(true);
+});
+
 test("acepta el precio con o sin coma, y descarta un resumen con otro precio", async () => {
   for (const text of ["Listo por $1,080.", "Listo por $1080."]) expect(await summarize(facts, fakeLlm(() => ({ text })))).toEqual({ text, usedFallback: false });
   expect((await summarize(facts, fakeLlm(() => ({ text: "Listo por $950." })))).usedFallback).toBe(true);

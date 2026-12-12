@@ -4,6 +4,7 @@ import { StateGraph } from "@langchain/langgraph";
 import { createApprovalGate } from "../src/core/approvals";
 import { Bus } from "../src/core/bus";
 import type { Llm } from "../src/llm/claude";
+import { scriptedSeller } from "../src/scenario/seller";
 import { runCompras, scriptedHermes, scriptedMuse } from "../src/scenario/compras";
 
 // shortcut: grabs graphs by patching compile and relies on build order (firewall first, purchase second); extract a builder if this order ever changes.
@@ -20,7 +21,7 @@ const llm: Llm = { structured: async ({ schema }) => schema.parse({ text: "Listo
 async function main() {
   const bus = new Bus();
   await runCompras({
-    llm, comparador: llm, market: { search: async () => [{ title: "Perfume", price: 250, url: "https://www.sears.com.mx/p/1" }] }, check: async () => ({ category: "limpio", topic: "otro", why: "" }), muse: scriptedMuse(), hermes: [scriptedHermes()], bus,
+    llm, comparador: llm, negociador: llm, seller: scriptedSeller(), market: { search: async () => [{ title: "Perfume", price: 250, url: "https://www.sears.com.mx/p/1" }] }, check: async () => ({ category: "limpio", topic: "otro", why: "" }), muse: scriptedMuse(), hermes: scriptedHermes(), bus,
     approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => true }),
   });
   const [firewall, purchase] = compiled;

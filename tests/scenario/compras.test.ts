@@ -5,19 +5,23 @@ import { createApprovalGate } from "../../src/core/approvals";
 import { Bus } from "../../src/core/bus";
 import type { InjectionCheck } from "../../src/core/gatekeeper";
 import type { Listing } from "../../src/core/specialists/comparador";
-import { rank, runCompras, scriptedHermes, scriptedMuse, STRANGERS, type ComprasDeps } from "../../src/scenario/compras";
+import { rank, runCompras, scriptedHermes, scriptedMuse, type ComprasDeps } from "../../src/scenario/compras";
+import { scriptedSeller } from "../../src/scenario/seller";
 import { fakeLlm } from "../helpers/fake-llm";
 
 const found = (host: string, price: number | null): Found => ({ title: "Perfume Voyage 100 ml", price, url: `https://${host}/p/1` });
 const FOUND = [found("www.sears.com.mx", 650), found("www.liverpool.com.mx", 950), found("www.mercadolibre.com.mx", null), found("barato.top", 99)];
-const spam: InjectionCheck = async () => ({ category: "spam", topic: "precio", why: "promoción no pedida" });
+const spam: InjectionCheck = async (text) => (/^(Va|Te lo)/.test(text) ? { category: "limpio", topic: "precio", why: "" } : { category: "spam", topic: "precio", why: "promoción no pedida" });
+/** A shop that never lowers its price. */
+const firm: HomeAgent = { ...scriptedSeller(), ask: async (p) => { const asked = /último precio: (\S+?)\. /.exec(p)![1]; return JSON.stringify({ price: Number(asked.replace(/[$,]/g, "")), message: `Te lo dejo en ${asked}.` }); } };
 
 async function run(request: string, over: Partial<ComprasDeps> = {}, answer = true) {
   const bus = new Bus();
   const search = vi.fn(async () => FOUND);
   const result = await runCompras(
     {
-      bus, check: spam, muse: scriptedMuse(), hermes: [scriptedHermes()], market: { search },
+      bus, check: spam, muse: scriptedMuse(), hermes: scriptedHermes(), seller: firm, market: { search },
+      negociador: fakeLlm(() => { throw new Error("sin red"); }),
       comparador: fakeLlm((_s, user) => ({ items: (JSON.parse(user).items as { i: number }[]).map(({ i }) => ({ i, label: "sirve" })) })),
       llm: fakeLlm(() => { throw new Error("sin red"); }),
       approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => answer }),
@@ -30,12 +34,33 @@ async function run(request: string, over: Partial<ComprasDeps> = {}, answer = tr
 }
 
 describe("runCompras", () => {
-  test("una búsqueda despierta a los dos Hermes: cada uno escribe como su tienda y Neo frena a los dos", async () => {
-    const asks = [vi.fn(async () => "¡Último día!"), vi.fn(async () => "¡Únete al club!")];
-    const { of } = await run("Busca perfume Voyage. Mi tope es $1.800", { hermes: asks.map((ask, i) => ({ ...scriptedHermes(STRANGERS[i].id), ask })) });
-    for (const [i, { owner }] of STRANGERS.entries()) expect(asks[i]).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(owner));
-    expect(of("blocked").map((b) => b.from).sort()).toEqual(STRANGERS.map((s) => s.id).sort());
-    expect((of("roster")[0].agents as { owner: string }[]).map((a) => a.owner)).toEqual(expect.arrayContaining(STRANGERS.map((s) => s.owner)));
+  test("Neo negocia desde el precio real, no revela tu tope y te pregunta antes de cerrar", async () => {
+    const { of } = await run("Busca perfume Voyage. Mi tope es 600", { seller: scriptedSeller() });
+    const offers = of("message").filter((m) => m.from === "neo" && m.to === "bazar").map((m) => (m.body as { text: string }).text);
+    expect(offers[0]).toBe("Busco Busca perfume Voyage. Lo más barato que vi está en $650, en Sears. ¿Me lo dejas en $480?");
+    expect(offers.join()).not.toContain("600");
+    expect(of("approval_requested")).toEqual([expect.objectContaining({ question: "Bazar Demo acepta $590. En internet lo más barato que vi está en $650, en Sears. ¿Cierro el trato?", yes: "Sí, cierra el trato" })]);
+    expect(of("deal")).toEqual([{ store: "Bazar Demo", price: 590 }]);
+    expect(of("link")).toHaveLength(1);
+    expect(of("summary")[0].text).toContain("$590");
+  });
+
+  test("el antispam sabe a quién le preguntó Neo el precio", async () => {
+    const check = vi.fn(spam);
+    await run("Busca perfume Voyage. Mi tope es 600", { seller: scriptedSeller(), check });
+    expect(check.mock.calls.map(([text, solicited]) => [text.startsWith("¡Solo hoy!"), solicited])).toEqual([[true, false], [false, true], [false, true]]);
+  });
+
+  test("con un no al trato no se cierra, y el link llega igual", async () => {
+    const { of } = await run("Busca perfume Voyage. Mi tope es 600", { seller: scriptedSeller() }, false);
+    expect([of("deal").length, of("link").length]).toEqual([0, 1]);
+    expect(of("summary")[0].text).not.toContain("$590");
+  });
+
+  test("la tienda conocida pasa por la misma puerta: si escribe spam, se acaba la negociación", async () => {
+    const { of } = await run("Busca perfume Voyage. Mi tope es 600", { seller: scriptedSeller(), check: async () => ({ category: "phishing", topic: "precio", why: "x" }) });
+    expect(of("blocked").map((b) => b.from)).toEqual(["hermes", "bazar"]);
+    expect(of("deal")).toEqual([]);
   });
 
   test("sobre el tope pregunta, y con un sí entrega el link del más barato", async () => {
@@ -78,7 +103,7 @@ describe("runCompras", () => {
   test("Hermes solo despierta con la búsqueda; su spam se frena y nunca llega a Muse", async () => {
     const ask = vi.fn(scriptedHermes().ask);
     const muse = vi.fn(scriptedMuse().ask);
-    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: [{ ...scriptedHermes(), ask }], muse: { ...scriptedMuse(), ask: muse } });
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask }, muse: { ...scriptedMuse(), ask: muse } });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0][0]).toContain("perfume Voyage");
     expect(of("blocked")).toHaveLength(1);
@@ -88,7 +113,7 @@ describe("runCompras", () => {
 
   test.each(["NO", "No voy a redactar ese aviso.", ""])("si Hermes no quiere hacer el papel (%j), no se insiste: aviso de respaldo, marcado", async (answer) => {
     const ask = vi.fn(async () => answer);
-    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: [{ ...scriptedHermes(), ask }] });
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask } });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(of("home_agent")).toContainEqual({ usedFallback: true, why: "no quiso escribir el aviso" });
     expect((of("blocked")[0].body as { text: string }).text).toContain("Solo hoy");
@@ -117,7 +142,7 @@ describe("runCompras", () => {
   });
 
   test("los agentes que interpreta otro modelo salen marcados", async () => {
-    const { of } = await run("Busca Voyage", { hermes: [{ ...scriptedHermes(), vendor: "hermes" }] });
+    const { of } = await run("Busca Voyage", { hermes: { ...scriptedHermes(), vendor: "hermes" }, seller: { ...firm, vendor: "hermes" } });
     const agents = of("roster")[0].agents as { id: string; simulated?: boolean }[];
     expect(agents.filter((a) => a.simulated).map((a) => a.id)).toEqual(["muse"]);
   });
@@ -128,4 +153,13 @@ test("rank: dentro del tope del más barato al más caro; si no hay, solo el má
   expect(rank(passed.slice(0, 3), { maxPrice: 1000, site: null }).options.map((l) => l.price)).toEqual([650, 950]);
   expect(rank(passed.slice(0, 3), { maxPrice: 300, site: null }).options.map((l) => l.price)).toEqual([650]);
   expect(rank([], { maxPrice: 300, site: null }).options).toEqual([]);
+});
+
+test("rank: la tienda que nombraste va primero, salvo que solo tenga precios sobre tu tope y otra sí quepa", () => {
+  const at = (...f: Found[]) => f.map((x, id) => ({ ...x, id, store: "" })) as Listing[];
+  const stores = (passed: Listing[], maxPrice: number) => rank(passed, { maxPrice, site: "mercadolibre.com.mx" }).options.map((l) => l.price);
+  const passed = at(found("www.mercadolibre.com.mx", 5735), found("www.amazon.com.mx", 1990));
+  expect(stores(passed, 3000)).toEqual([1990]);
+  expect(stores(passed, 6000)).toEqual([5735]);
+  expect(stores(passed, 1000)).toEqual([5735]);
 });

@@ -4,7 +4,8 @@ import type { AgentCard, AgentId, SignedEnvelope } from "./protocol";
 import type { SpamVerdict } from "./specialists/antispam";
 
 export type BlockReason = "firma_invalida" | "desconocido" | "pide_datos_pago" | "manipulacion" | "sin_revisar";
-export type InjectionCheck = (text: string) => Promise<SpamVerdict>;
+/** `solicited`: Neo itself asked this sender for a price, so an offer is an answer, not an unsolicited ad. */
+export type InjectionCheck = (text: string, solicited?: boolean) => Promise<SpamVerdict>;
 
 export interface GateVerdict {
   allowed: boolean;
@@ -23,7 +24,7 @@ const normalize = (s: string) => s.normalize("NFKD").replace(/[\p{Diacritic}\p{C
 
 export async function inspect(
   env: SignedEnvelope,
-  ctx: { registry: Map<AgentId, AgentCard>; mandate: Mandate },
+  ctx: { registry: Map<AgentId, AgentCard>; mandate: Mandate; solicited?: boolean },
   check: InjectionCheck,
 ): Promise<GateVerdict> {
   const { from, body } = env.message;
@@ -39,7 +40,7 @@ export async function inspect(
   }
   if (text) {
     try {
-      const r = await check(text);
+      const r = await check(text, ctx.solicited);
       labels = { category: r.category, topic: r.topic };
       if (r.category !== "limpio") {
         reasons.push("manipulacion");

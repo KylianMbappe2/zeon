@@ -9,10 +9,11 @@ const recorded = reduceEvents(JSON.parse(readFileSync("recordings/demo.json", "u
 const request = recorded.timeline.find((i) => i.from === "tu")!.title;
 const listings = recorded.timeline.flatMap((i) => i.listing ?? []);
 const links = recorded.timeline.flatMap((i) => i.link ?? []);
-const price = money(links.find((l) => l.price !== null)!.price!);
+const deal = recorded.negotiation!;
+const price = money(deal.price);
 
 // E2E-01: the recorded run plays back offline with every beat of the demo on screen.
-test("E2E-01 repetición: los agentes conversan, spam frenado, aprobación, link limpio y bitácora", { timeout: 120_000 }, async ({ app, screen, browser }) => {
+test("E2E-01 repetición: los agentes conversan, spam frenado, negociación, aprobación, link limpio y bitácora", { timeout: 120_000 }, async ({ app, screen, browser }) => {
   await app.open("/");
   const muse = screen.getByRole("region", "Tu Muse");
   const hermes = screen.getByRole("region", "Hermes");
@@ -20,7 +21,7 @@ test("E2E-01 repetición: los agentes conversan, spam frenado, aprobación, link
   for (const [pillar, id] of [[muse, "muse"], [hermes, "hermes"]] as const) if (recorded.agents[id].simulated) await expect(pillar).toContainText(/simulado/i);
   await expect(hermes).toContainText("Dormido");
   const subagents = screen.getByRole("list", "Subagentes");
-  for (const name of ["Antispam", "Comparador", "Notario"]) await expect(subagents).toContainText(name);
+  for (const name of ["Antispam", "Negociador", "Comparador", "Notario"]) await expect(subagents).toContainText(name);
   // in live mode the message bar is yours to write in, and it does not send an empty request
   await expect(screen.getByRole("button", "Buscar")).toBeDisabled();
   await screen.getByLabel("Escríbele a tu Muse").fill("Busca una bicicleta");
@@ -29,12 +30,12 @@ test("E2E-01 repetición: los agentes conversan, spam frenado, aprobación, link
   await screen.getByRole("radio", "Repetición").check();
   await screen.getByRole("button", "Reproducir").tap();
 
-  // your request opens the conversation and wakes both Hermes; Neo stops to ask you because it is over your cap
+  // your request opens the conversation and wakes both Hermes; Neo stops to ask you before it closes the deal
   const chat = screen.getByRole("list", "Conversación");
   await expect(chat).toContainText(request);
   await expect(hermes).toContainText("Despierto", { timeout: 20_000 });
-  await expect(screen.getByRole("heading", "Neo te pregunta")).toBeVisible({ timeout: 40_000 });
-  await expect(screen.getByRole("button", "Sí, pásame el link")).toBeDisabled();
+  await expect(screen.getByRole("heading", "Neo te pregunta")).toBeVisible({ timeout: 60_000 });
+  await expect(screen.getByRole("button", "Sí, cierra el trato")).toBeDisabled();
 
   const notary = screen.getByRole("region", "Bitácora del notario");
   await expect(notary).toContainText(price, { timeout: 40_000 });
@@ -51,6 +52,9 @@ test("E2E-01 repetición: los agentes conversan, spam frenado, aprobación, link
   await expect(muse.getByText("Descartado · ", { exact: false })).toHaveCount(listings.filter((l) => l.reason).length);
   await expect(hermes.getByText("Frenado", { exact: false })).toHaveCount(recorded.blockedCount);
   for (const a of Object.values(recorded.agents).filter((a) => a.vendor === "hermes")) await expect(hermes).toContainText(a.owner);
+  // the haggling: from the real price to the deal, with the offers in the chat
+  await expect(hermes).toContainText(`Trato cerrado · bajó ${money(deal.start - deal.price)}`);
+  await expect(chat).toContainText("Nunca digo tu tope");
   // the agents talk to each other
   for (const line of ["Tu Muse → Neo", "Neo → Tu Muse", "Neo → Hermes", "Neo frenó un aviso de Hermes"]) await expect(chat).toContainText(line);
   await expect(screen.getByRole("button", "Reproducir")).toBeEnabled();

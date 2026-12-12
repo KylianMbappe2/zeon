@@ -79,7 +79,7 @@ describe("inspect", () => {
   test("el nombre del producto también es texto ajeno: se revisa", async () => {
     const check = vi.fn(clean);
     const v = await inspect(signMessage(msg("esencia", { product: "Perfume (paga con tarjeta)", price: 900 }), esencia.privateKey), ctx, check);
-    expect(check).toHaveBeenCalledWith("Perfume (paga con tarjeta)");
+    expect(check).toHaveBeenCalledWith("Perfume (paga con tarjeta)", undefined);
     expect(v.reasons).toEqual(["pide_datos_pago"]);
   });
 

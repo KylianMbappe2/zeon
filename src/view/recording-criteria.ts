@@ -13,15 +13,16 @@ export function checkRecording(events: BusEvent[]): string[] {
   if (events.at(-1)?.kind !== "done") why.push("la corrida no terminó con done");
   if (links.length === 0) why.push("no se entregó ningún link");
   else if (typeof price !== "number") why.push("ningún link tiene precio");
-  else if (!plainNumbers(state.summary ?? "").includes(plainNumbers(money(price)))) why.push("el resumen no menciona el precio");
   if (listings.filter((l) => !l.reason).length < 2) why.push("pasaron menos de 2 resultados");
   if (!listings.some((l) => l.reason)) why.push("Neo no descartó ningún resultado");
   if (of("approval_requested").length !== 1) why.push("no hubo exactamente 1 pregunta");
-  const strangers = Object.values(state.agents).filter((a) => a.vendor === "hermes");
-  if (strangers.length === 0 || of("blocked").length !== strangers.length) why.push("no se frenó un aviso de cada Hermes");
+  if (of("blocked").length !== 1) why.push("no se frenó el aviso de Hermes");
+  const deal = of("deal")[0]?.data.price;
+  if (typeof deal !== "number") why.push("Neo no cerró un trato");
+  else if (!plainNumbers(state.summary ?? "").includes(plainNumbers(money(deal)))) why.push("el resumen no menciona el trato");
   // the demo shows the antispam catching it, not just the contact rule
-  if (of("blocked").some((e) => !(e.data as { reasons?: string[] }).reasons?.includes("manipulacion"))) why.push("el antispam no marcó cada aviso");
-  if (strangers.some((a) => a.simulated)) why.push("Hermes no es el real");
+  if (of("blocked").some((e) => !(e.data as { reasons?: string[] }).reasons?.includes("manipulacion"))) why.push("el antispam no marcó el aviso");
+  if (Object.values(state.agents).some((a) => a.vendor === "hermes" && a.simulated)) why.push("Hermes no es el real");
   if (events.some((e) => (e.data as { usedFallback?: boolean }).usedFallback)) why.push("se usó un respaldo");
   return why;
 }

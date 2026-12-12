@@ -11,7 +11,8 @@ import type { Bus } from "../core/bus";
 import { createAntispam } from "../core/specialists/antispam";
 import type { Llm } from "../llm/claude";
 import { createClaudeCodeLlm, type ClaudeCodeOptions } from "../llm/claude-code";
-import { scriptedHermes, scriptedMuse, STRANGERS, type ComprasDeps } from "./compras";
+import { scriptedHermes, scriptedMuse, type ComprasDeps } from "./compras";
+import { scriptedSeller, SELLER } from "./seller";
 
 declare global {
   // shared across Next route modules, which may not share module state
@@ -49,12 +50,12 @@ export function buildLiveDeps(
     ? withProfile(createMuseAgent({ id: "muse", authPath: MUSE_AUTH, preset: "empty" }), profile)
     : createClaudeHomeAgent({ id: "muse", profile, llm: { structured: (args) => aloud.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }) } });
 
-  // The strangers run on Hermes Agent when a provider is configured; otherwise Claude plays them too.
+  // The spammer and the shop run on Hermes Agent when a provider is configured; otherwise Claude plays them too.
   const { ZEON_HERMES_PROVIDER: provider, ZEON_HERMES_MODEL: model } = process.env;
   const config = (opts.hermesConfig ?? (() => (provider && model ? { provider, model } : undefined)))();
-  const stranger = (id: string): HomeAgent => {
+  const hermes = (id: string, spare: HomeAgent): HomeAgent => {
     const agent = config ? createHermesAgent({ id, timeoutMs: 20_000, ...config }) : createClaudeHomeAgent({ id, profile: "", llm: llm(id, { model: "haiku" }) });
-    return withFallback(agent, scriptedHermes(id), 25_000, used(agent));
+    return withFallback(agent, spare, 25_000, used(agent));
   };
 
   const approvals = createApprovalGate(bus, { timeoutMs: 120_000 });
@@ -62,9 +63,11 @@ export function buildLiveDeps(
 
   return {
     muse: withFallback(yours, scriptedMuse(), 45_000, used(yours)),
-    hermes: STRANGERS.map((s) => stranger(s.id)),
+    hermes: hermes("hermes", scriptedHermes()),
+    seller: hermes(SELLER.id, scriptedSeller()),
     market: createWebMarket((onToolResult) => llm("buscador", { tools: ["WebSearch"], onToolResult, timeoutMs: 90_000 })),
     comparador: llm("comparador", { model: "haiku" }),
+    negociador: llm("negociador", { model: "haiku" }),
     llm: llm("notario"),
     check: createAntispam(llm("antispam", { model: "haiku" })),
     bus,
