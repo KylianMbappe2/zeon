@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { money } from "@/src/core/money";
 import type { ViewState } from "@/src/view/view-state";
 
 export function ApprovalCard({
@@ -25,11 +24,11 @@ export function ApprovalCard({
       </h3>
       <p className="mx-auto mt-2 max-w-md text-[17px] leading-snug font-semibold tracking-tight">{approval.question}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-        <button type="button" disabled={replay} onClick={() => onAnswer(true)} className={`${button} bg-fill text-ink enabled:hover:bg-line-strong`}>
-          Sí{approval.amount !== undefined && `, a ${money(approval.amount)}`}
+        <button type="button" disabled={replay} onClick={() => onAnswer(false)} className={`${button} bg-fill text-ink enabled:hover:bg-line-strong`}>
+          No
         </button>
-        <button type="button" disabled={replay} onClick={() => onAnswer(false)} className={`${button} bg-blue text-white enabled:hover:brightness-110`}>
-          No, negocia
+        <button type="button" disabled={replay} onClick={() => onAnswer(true)} className={`${button} bg-blue text-white enabled:hover:brightness-110`}>
+          Sí, pásame el link
         </button>
       </div>
       {replay && <p className="mt-3 text-[13px] text-ink-3">Repetición: la respuesta viene de la grabación.</p>}

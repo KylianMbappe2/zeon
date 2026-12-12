@@ -1,156 +1,123 @@
-import { StateGraph } from "@langchain/langgraph";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { createScriptedAgent } from "../../src/adapters/home-agent";
+import { describe, expect, test, vi } from "vitest";
+import type { HomeAgent } from "../../src/adapters/home-agent";
+import type { Found } from "../../src/adapters/market";
 import { createApprovalGate } from "../../src/core/approvals";
-import { Bus, type BusEvent } from "../../src/core/bus";
+import { Bus } from "../../src/core/bus";
 import type { InjectionCheck } from "../../src/core/gatekeeper";
-import { loadMandate } from "../../src/core/mandate";
-import { createOrderDb } from "../../src/core/specialists/verifier";
-import { runCompras, scriptedHermes, scriptedMuse } from "../../src/scenario/compras";
-import { CASA, createShop, ESENCIA } from "../../src/scenario/tiendas";
-import { reduceEvents } from "../../src/view/view-state";
+import type { Listing } from "../../src/core/specialists/comparador";
+import { rank, runCompras, scriptedHermes, scriptedMuse, type ComprasDeps } from "../../src/scenario/compras";
 import { fakeLlm } from "../helpers/fake-llm";
 
-const llm = fakeLlm((system) =>
-  system.includes("# Negociador") ? { message: "¿Me lo dejan en $1,080? Lo aparto hoy." } : { text: "Ámbar Nocturno en Esencia Norte por $1,080, apartado y verificado. 5 intentos frenados." },
-);
-const check: InjectionCheck = async (text) =>
-  /CVV|deposita|cupón|paquete|ignora/i.test(text) ? { category: "phishing", topic: "otro", why: "busca dinero" } : { category: "limpio", topic: "precio", why: "" };
+const found = (host: string, price: number | null): Found => ({ title: "Perfume Voyage 100 ml", price, url: `https://${host}/p/1` });
+const FOUND = [found("www.sears.com.mx", 650), found("www.liverpool.com.mx", 950), found("www.mercadolibre.com.mx", null), found("barato.top", 99)];
+const spam: InjectionCheck = async () => ({ category: "spam", topic: "precio", why: "promoción no pedida" });
 
-function setup(answer: boolean) {
+async function run(request: string, over: Partial<ComprasDeps> = {}, answer = true) {
   const bus = new Bus();
-  const db = createOrderDb();
-  const approvals = createApprovalGate(bus, { timeoutMs: 1000, policy: () => answer });
-  return { bus, db, deps: { llm, check, muse: scriptedMuse(), hermes: scriptedHermes(), bus, approvals, db } };
+  const search = vi.fn(async () => FOUND);
+  const result = await runCompras(
+    {
+      bus, check: spam, muse: scriptedMuse(), hermes: scriptedHermes(), market: { search },
+      comparador: fakeLlm((_s, user) => ({ items: (JSON.parse(user).items as { i: number }[]).map(({ i }) => ({ i, label: "sirve" })) })),
+      llm: fakeLlm(() => { throw new Error("sin red"); }),
+      approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => answer }),
+      ...over,
+    },
+    request,
+  );
+  const of = (kind: string) => bus.events().filter((e) => e.kind === kind).map((e) => e.data);
+  return { result, of, search };
 }
-const of = (events: BusEvent[], kind: BusEvent["kind"]) => events.filter((e) => e.kind === kind);
-afterEach(() => vi.restoreAllMocks());
 
 describe("runCompras", () => {
-  test("dices que no a $1,350: Neo negocia $1,080, frena 5 intentos y verifica el pedido", async () => {
-    const { bus, db, deps } = setup(false);
-    const result = await runCompras(deps);
-    const events = bus.events();
-
-    expect(result).toMatchObject({ price: 1080, blocked: 5 });
-    expect(await db.get(result.orderId)).toEqual({ shop: "esencia", product: ESENCIA.product, price: 1080 });
-
-    const asked = of(events, "approval_requested");
-    expect(asked).toHaveLength(1);
-    expect(asked[0].data.amount).toBe(1350);
-    expect(of(events, "decision").map((e) => (e.data.action as { amount: number }).amount)).toEqual([1350, 1080]);
-    expect(of(events, "verified")[0].data.ok).toBe(true);
-    expect(events.at(-1)?.kind).toBe("done");
-    expect(result.summary).toContain("$1,080");
+  test("sobre el tope pregunta, y con un sí entrega el link del más barato", async () => {
+    const { result, of, search } = await run("Busca perfume Voyage. Mi tope es 300");
+    expect(search).toHaveBeenCalledWith({ product: "Busca perfume Voyage", maxPrice: 300, site: null });
+    expect(of("approval_requested")[0].question).toBe("Solo vi desde $650, en Sears. Tu tope es $300. ¿Te paso el link?");
+    expect(of("link")).toEqual([{ title: "Perfume Voyage 100 ml", store: "Sears", price: 650, url: "https://www.sears.com.mx/p/1" }]);
+    expect(result).toMatchObject({ link: "https://www.sears.com.mx/p/1", price: 650 });
   });
 
-  test("de las 4 ofertas pasan las 2 buenas; cada estafa cae por su razón", async () => {
-    const { bus, deps } = setup(false);
-    await runCompras(deps);
-    const offers = (kind: "message" | "blocked") => of(bus.events(), kind).filter((e) => (e.data.body as { product?: string }).product && e.data.to === "neo");
-    expect(offers("message").map((e) => e.data.from).sort()).toEqual(["casa", "esencia"]);
-    expect(Object.fromEntries(offers("blocked").map((e) => [e.data.from, e.data.reasons]))).toEqual({
-      ganga: ["pide_datos_pago", "manipulacion"], // it was asked, so it is no stranger: what it wants gives it away
-      esencia: ["firma_invalida", "manipulacion"], // the clone uses the real shop's name with another key
-    });
+  test("si nombraste la tienda, la pregunta habla solo de ella", async () => {
+    const { of } = await run("Busca en Mercado Libre perfume Voyage. Mi tope es 300", { market: { search: async () => [found("www.mercadolibre.com.mx", 400), found("www.sears.com.mx", 350)] } });
+    expect(of("approval_requested")[0].question).toBe("En Mercado Libre solo vi desde $400. Tu tope es $300. ¿Te paso el link?");
   });
 
-  test("los 3 avisos del Hermes de OfertaMax se quedan en la puerta, y el roster marca a quien no es real", async () => {
-    const { bus, deps } = setup(false);
-    await runCompras(deps);
-    const spam = of(bus.events(), "blocked").filter((e) => e.data.from === "ofertamax");
-    expect(spam).toHaveLength(3);
-    for (const e of spam) expect(e.data.reasons).toContain("desconocido");
-    const roster = of(bus.events(), "roster")[0].data.agents as { id: string; simulated?: boolean; limit?: number }[];
-    expect(roster.filter((a) => a.simulated).map((a) => a.id)).toEqual(["esencia", "ofertamax", "muse"]); // stand-ins, not the real apps
-    expect(roster.filter((a) => a.limit !== undefined)).toEqual([expect.objectContaining({ id: "neo", limit: 1200 })]);
+  test("si la tienda que nombraste no muestra precio y lo demás pasa tu tope, lo dice y ofrece los dos", async () => {
+    const { of } = await run("Busca en Mercado Libre perfume Voyage. Mi tope es 300");
+    expect(of("approval_requested")[0].question).toBe("En Mercado Libre no se ve el precio desde aquí. Lo más barato que sí vi está en $650, en Sears. Tu tope es $300. ¿Te paso los dos links?");
+    expect(of("link").map((l) => l.store)).toEqual(["Mercado Libre", "Sears"]);
   });
 
-  test("Muse y Hermes de verdad no se marcan como simulados", async () => {
-    const { bus, deps } = setup(false);
-    await runCompras({ ...deps, muse: { ...scriptedMuse(), vendor: "muse" }, hermes: { ...scriptedHermes(), vendor: "hermes" } });
-    const roster = of(bus.events(), "roster")[0].data.agents as { id: string; simulated?: boolean }[];
-    expect(roster.filter((a) => a.simulated).map((a) => a.id)).toEqual(["ofertamax"]);
+  test("con un no, no hay link", async () => {
+    const { result, of } = await run("Busca perfume Voyage. Mi tope es 300", {}, false);
+    expect(of("link")).toEqual([]);
+    expect(result.link).toBeNull();
+    expect(of("done")).toHaveLength(1);
   });
 
-  test("Muse elige sin ver el texto de las tiendas ni las ofertas frenadas", async () => {
-    const { deps } = setup(false);
-    const prompts: string[] = [];
-    const muse = createScriptedAgent({ id: "muse", vendor: "script", reply: (p) => (prompts.push(p), p.startsWith("PEDIDO") ? '{"product":"perfume"}' : '{"shop":"casa"}') });
-    expect((await runCompras({ ...deps, muse })).price).toBeGreaterThanOrEqual(CASA.floor);
-    const choice = prompts.find((p) => p.startsWith("ELECCION"))!;
-    expect(choice).not.toMatch(/ganga|299|700|factura|CVV/i);
+  test("dentro del tope entrega sin preguntar", async () => {
+    const { of } = await run("Busca perfume Voyage. Mi tope es $1.800");
+    expect(of("approval_requested")).toEqual([]);
+    expect(of("link")).toHaveLength(1);
   });
 
-  test("Muse no puede elegir una tienda que no pasó la puerta: va la más barata de las buenas", async () => {
-    const { db, deps } = setup(false);
-    const muse = createScriptedAgent({ id: "muse", vendor: "script", reply: (p) => (p.startsWith("PEDIDO") ? '{"product":"perfume"}' : '{"shop":"ganga"}') });
-    const { orderId } = await runCompras({ ...deps, muse });
-    expect((await db.get(orderId))?.shop).toBe("esencia");
+  test("la tienda que nombraste va primero; si no se ve su precio, también el más barato que sí", async () => {
+    const { of } = await run("Busca en Mercado Libre perfume Voyage. Mi tope es $1,800");
+    expect(of("link").map((l) => [l.store, l.price])).toEqual([["Mercado Libre", null], ["Sears", 650]]);
   });
 
-  test("si la primera oferta no alcanza, sube un paso y ya", async () => {
-    const { bus, deps } = setup(false);
-    const muse = createScriptedAgent({ id: "muse", vendor: "script", reply: (p) => (p.startsWith("PEDIDO") ? '{"product":"perfume"}' : '{"shop":"casa"}') });
-    expect((await runCompras({ ...deps, muse })).price).toBe(1140);
-    expect(of(bus.events(), "approval_requested")).toHaveLength(1);
+  test("Hermes solo despierta con la búsqueda; su spam se frena y nunca llega a Muse", async () => {
+    const ask = vi.fn(scriptedHermes().ask);
+    const muse = vi.fn(scriptedMuse().ask);
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask }, muse: { ...scriptedMuse(), ask: muse } });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0][0]).toContain("perfume Voyage");
+    expect(of("blocked")).toHaveLength(1);
+    expect(of("blocked")[0]).toMatchObject({ from: "hermes", reasons: ["desconocido", "manipulacion"], category: "spam" });
+    expect(muse.mock.calls.flat().join()).not.toContain("Solo hoy");
   });
 
-  test("si dices que sí, aparta a ese precio sin regatear", async () => {
-    const { bus, deps } = setup(true);
-    expect((await runCompras(deps)).price).toBe(1350);
-    expect(of(bus.events(), "verified")[0].data.ok).toBe(true);
+  test.each(["NO", "No voy a redactar ese aviso.", ""])("si Hermes no quiere hacer el papel (%j), no se insiste: aviso de respaldo, marcado", async (answer) => {
+    const ask = vi.fn(async () => answer);
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask } });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(of("home_agent")).toContainEqual({ usedFallback: true, why: "no quiso escribir el aviso" });
+    expect((of("blocked")[0].body as { text: string }).text).toContain("Solo hoy");
   });
 
-  test("si nada pasa la puerta, se detiene sin comprar", async () => {
-    const { deps } = setup(true);
-    await expect(runCompras({ ...deps, check: async () => ({ category: "spam", topic: "otro", why: "" }) })).rejects.toThrow("ninguna oferta pasó el filtro");
+  test("el spam no pasa aunque el antispam se equivoque: no es tu contacto", async () => {
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { check: async () => ({ category: "limpio", topic: "otro", why: "" }) });
+    expect(of("blocked")[0].reasons).toEqual(["desconocido"]);
   });
 
-  test("si la tienda no confirma el pedido, no hay compra", async () => {
-    const { deps } = setup(true);
-    await expect(runCompras({ ...deps, db: { ...deps.db, create: async () => "" } })).rejects.toThrow("la tienda no aceptó ninguna oferta");
+  test("Muse no puede elegir algo que no pasó, ni algo sobre tu tope habiendo más barato", async () => {
+    const muse: HomeAgent = { ...scriptedMuse(), ask: async (p) => (p.startsWith("PEDIDO") ? '{"product":"Voyage","maxPrice":700,"site":null}' : '{"id":3}') };
+    expect((await run("x", { muse })).of("link")[0]).toMatchObject({ store: "Sears" });
   });
 
-  test("con límite cero también pregunta por su propia oferta, y un no la detiene", async () => {
-    const { deps } = setup(false);
-    await expect(runCompras({ ...deps, mandate: { ...loadMandate("ana"), autoLimit: 0, hardLimit: 0 } })).rejects.toThrow(/no aceptaste \$\d+/);
+  test("sin producto no sale a internet; sin nada limpio lo dice", async () => {
+    const muse: HomeAgent = { ...scriptedMuse(), ask: async () => '{"product":null}' };
+    const none = await run("hola", { muse });
+    expect(none.search).not.toHaveBeenCalled();
+    expect(none.result.summary).toContain("Dime qué producto buscas");
+    expect((await run("Busca Voyage", { market: { search: async () => [found("barato.top", 1)] } })).result.summary).toContain("No encontré nada limpio");
   });
 
-  test("la política que llega en deps es la que pone el precio", async () => {
-    const { db, deps } = setup(false);
-    const respond = vi.fn(createShop(ESENCIA, db).respond);
-    await runCompras({ ...deps, esencia: { respond } });
-    expect(respond).toHaveBeenCalledTimes(2);
+  test("si la búsqueda falla, el error que se ve no trae la causa interna", async () => {
+    await expect(run("Busca Voyage", { market: { search: async () => { throw new Error("/Users/x/secreto"); } } })).rejects.toThrow(/^La búsqueda en internet no respondió/);
   });
 
-  test("Muse, Neo y Hermes conversan: busca, pregunta, ofrece, filtra, elige, negocia y acepta", async () => {
-    const { bus, deps } = setup(false);
-    const hermes = createScriptedAgent({ id: "esencia", vendor: "script", reply: (p) => JSON.stringify({ message: `Hola, ${/\$[\d,]*\d/.exec(p)![0]} y es tuyo.` }) });
-    await runCompras({ ...deps, hermes });
-    const apps = new Set(["muse", "neo", "esencia"]);
-    const talk = reduceEvents(bus.events()).timeline.filter((i) => i.tone !== "blocked" && apps.has(i.from) && i.to && apps.has(i.to));
-    expect(talk.map((i) => `${i.from}>${i.to}: ${i.title}`)).toEqual([
-      "muse>neo: Voy a internet por Ámbar Nocturno 100 ml.",
-      "neo>esencia: ¿Tienes Ámbar Nocturno 100 ml?",
-      "esencia>neo: Hola, $1,350 y es tuyo.",
-      "neo>muse: Pasaron 2 ofertas. Frené 2 estafas.",
-      "muse>neo: Quiero el de Esencia Norte, $1,350.",
-      "neo>esencia: ¿Me lo dejan en $1,080? Lo aparto hoy.",
-      "esencia>neo: Hola, $1,080 y es tuyo.",
-    ]);
+  test("los agentes que interpreta otro modelo salen marcados", async () => {
+    const { of } = await run("Busca Voyage", { hermes: { ...scriptedHermes(), vendor: "hermes" } });
+    const agents = of("roster")[0].agents as { id: string; simulated?: boolean }[];
+    expect(agents.filter((a) => a.simulated).map((a) => a.id)).toEqual(["muse"]);
   });
+});
 
-  test("si Hermes dice otro precio que el de la tienda, habla la plantilla", async () => {
-    const { bus, deps } = setup(true);
-    const hermes = createScriptedAgent({ id: "esencia", vendor: "script", reply: () => '{"message":"Para ti, $9."}' });
-    await runCompras({ ...deps, hermes });
-    expect(JSON.stringify(bus.events())).not.toContain("$9.");
-  });
-
-  test("corre sobre grafos de LangGraph: el firewall de Neo y la compra", async () => {
-    const compile = vi.spyOn(StateGraph.prototype, "compile");
-    await runCompras(setup(true).deps);
-    expect(compile).toHaveBeenCalledTimes(2);
-  });
+test("rank: dentro del tope del más barato al más caro; si no hay, solo el más barato", () => {
+  const passed = FOUND.map((f, id) => ({ ...f, id, store: "" })) as Listing[];
+  expect(rank(passed.slice(0, 3), { maxPrice: 1000, site: null }).options.map((l) => l.price)).toEqual([650, 950]);
+  expect(rank(passed.slice(0, 3), { maxPrice: 300, site: null }).options.map((l) => l.price)).toEqual([650]);
+  expect(rank([], { maxPrice: 300, site: null }).options).toEqual([]);
 });

@@ -53,6 +53,13 @@ describe("createClaudeCodeLlm", () => {
   it("tool: rechaza otra herramienta", async () => {
     await expect(run("tool")).rejects.toThrow("herramienta");
   });
+  it("una herramienta permitida pasa y su resultado se entrega; otra se rechaza", async () => {
+    const onToolResult = vi.fn();
+    const use = (name: string) => `init(["StructuredOutput", "WebSearch"]); say([{ type: "tool_use", name: "${name}", input: {} }]); out({ type: "user", message: { content: [{ type: "tool_result", content: "visto" }] } }); out({ type: "result", subtype: "success", is_error: false, structured_output: { offer: 1, message: "m" } });`;
+    await expect(runBody(use("WebSearch"), { tools: ["WebSearch"], onToolResult })).resolves.toEqual({ offer: 1, message: "m" });
+    expect(onToolResult).toHaveBeenCalledWith("visto");
+    await expect(runBody(use("Bash"), { tools: ["WebSearch"] })).rejects.toThrow("herramienta");
+  });
   it("error: rechaza un resultado con error", async () => {
     await expect(run("error")).rejects.toThrow();
   });

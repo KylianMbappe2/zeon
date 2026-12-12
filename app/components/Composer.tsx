@@ -1,4 +1,6 @@
 import { ArrowUp } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { MAX_REQUEST } from "@/src/view/view-state";
 
 export type Mode = "live" | "replay";
 
@@ -17,23 +19,38 @@ export function ModeSwitch({ mode, running, onMode }: { mode: Mode; running: boo
   );
 }
 
-/** The demo's one request and the send button, like a message bar. */
-export function Composer({ request, running, onStart }: { request?: string; running: boolean; onStart: () => void }) {
+/** The message bar: you write to your Muse. In Repetición it shows the recorded request. */
+export function Composer({ mode, recorded, running, onStart }: { mode: Mode; recorded?: string; running: boolean; onStart: (request: string) => void }) {
+  const [text, setText] = useState("");
+  const replay = mode === "replay";
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    onStart(text.trim());
+    if (!replay) setText("");
+  }
   return (
-    <div className="glass flex items-center gap-3 rounded-[28px] py-2 pr-2 pl-5">
-      <p className="min-h-6 min-w-0 flex-1 text-[15px] leading-snug">
-        <span className="sr-only">Tu pedido: </span>
-        {request}
-      </p>
+    <form onSubmit={submit} className="glass flex items-center gap-3 rounded-[28px] py-2 pr-2 pl-5 has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-blue/60">
+      <label htmlFor="request" className="sr-only">
+        Escríbele a tu Muse
+      </label>
+      <input
+        id="request"
+        value={replay ? (recorded ?? "") : text}
+        onChange={(e) => setText(e.target.value)}
+        readOnly={replay}
+        maxLength={MAX_REQUEST}
+        autoComplete="off"
+        placeholder="Dile a tu Muse qué buscas y tu tope"
+        className="min-w-0 flex-1 bg-transparent py-1 text-[15px] outline-none placeholder:text-ink-3"
+      />
       <button
-        type="button"
-        onClick={onStart}
-        disabled={running}
+        type="submit"
+        disabled={running || (!replay && !text.trim())}
         className="flex shrink-0 items-center gap-1.5 rounded-full bg-blue px-5 py-2.5 text-[15px] font-medium text-white transition-transform enabled:hover:brightness-110 enabled:active:scale-95 disabled:bg-fill disabled:text-ink-3"
       >
-        {running ? "Corriendo…" : "Iniciar"}
+        {running ? "Buscando…" : replay ? "Reproducir" : "Buscar"}
         <ArrowUp aria-hidden className="size-4" strokeWidth={2.5} />
       </button>
-    </div>
+    </form>
   );
 }

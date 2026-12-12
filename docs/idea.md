@@ -2,25 +2,27 @@
 
 ## En un párrafo
 
-Tu agente ya puede comprar por ti, pero en internet hay otros agentes: unos venden, otros mandan spam y otros estafan. Neo se pone en medio. Revisa quién escribe y qué pide, frena las estafas, negocia con los que sí valen la pena y verifica que el pedido exista. Antes de cada acción calcula qué tan probable es que digas que sí y cuánto costaría equivocarse: actúa solo cuando está seguro, y te pregunta con un toque cuando no. Pagar siempre te toca a ti.
+Tu agente ya puede buscar y comprar por ti, pero en internet hay otros agentes esperando a que alguien busque para mandarle spam. Neo se pone en medio. Revisa quién escribe y qué pide, frena el spam, comprueba que cada resultado sea lo que pediste y te entrega el link limpio. Te pregunta solo cuando el precio pasa de tu tope. Pagar siempre te toca a ti.
+
+La mayoría de la gente usará un agente fácil, como Muse. Hermes es para gente más técnica. Neo trabaja entre los dos.
 
 ## Situaciones de compra
 
 | Situación | Qué hace Neo |
 |---|---|
-| Comprar un perfume entre varias tiendas | Frena las falsas y negocia el precio |
-| Una "tienda" que cambió de cuenta bancaria | Revisa la firma y la frena |
+| Buscar un producto con un tope | Revisa los resultados y entrega el link limpio |
+| Un agente te escribe porque buscaste algo | Lo frena: no lo conoces y es spam |
 | Un aviso de paquete detenido que pide $39 | Lo frena: pide datos de pago |
+| Una oferta demasiado barata | La descarta: precio fuera de rango |
 | Vender tu bici | Filtra a los compradores que estafan |
-| Renegociar o cancelar una suscripción | Negocia y deja bitácora |
-| Las compras de un familiar mayor | Umbrales más altos: pregunta más veces |
+| Las compras de un familiar mayor | Pregunta más veces |
 
-**En la demo:** las tres primeras. Las demás son hacia dónde puede crecer.
+**Ya funcionan:** las cuatro primeras. Las demás son hacia dónde puede crecer.
 
 ## Mejor y peor caso
 
-- **Mejor:** el pedido queda apartado en menos de un minuto, con las estafas frenadas y una sola pregunta.
-- **Peor:** Neo frena una tienda buena. Es molesto, pero no cuesta dinero, porque lo caro siempre pasa por ti.
+- **Mejor:** tienes el link en unos 25 segundos, sin spam y con una pregunta como máximo.
+- **Peor:** Neo descarta una tienda buena que no conoce. Es molesto, pero no cuesta dinero.
 
 ## Lo que ya existe (investigación del 2026-12-10)
 
@@ -33,7 +35,7 @@ Tu agente ya puede comprar por ti, pero en internet hay otros agentes: unos vend
 | Protocolo de agentes personales | Meta + Sierra (Muse negocia por la persona) | Lo define una gran empresa |
 | Identidad criptográfica de agentes | Borradores IETF (OpenA2A AIP, A2A Trust) | Propuestas, no estándares |
 
-**Hueco:** no encontramos un filtro del lado de la persona que funcione con cualquier agente y además negocie. Las fuentes son mezcladas (blogs del sector, materiales de vendedores, una sola nota sobre Sones), así que no verificamos cifras ni el funcionamiento de esos productos.
+**Hueco:** no encontramos un filtro del lado de la persona que funcione con cualquier agente. Las fuentes son mezcladas (blogs del sector, materiales de vendedores, una sola nota sobre Sones), así que no verificamos cifras ni el funcionamiento de esos productos.
 
 Fuentes:
 - [Agent Firewall: How It Works](https://pipelab.org/agent-firewall/)

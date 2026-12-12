@@ -2,12 +2,12 @@ import { expect, test } from "vitest";
 import { loadSkill } from "../../src/llm/skills";
 
 test("loadSkill devuelve el cuerpo sin frontmatter", () => {
-  const body = loadSkill("negociador");
+  const body = loadSkill("notario");
   expect(body.startsWith("---")).toBe(false);
-  expect(body).toContain("La oferta ya está decidida");
+  expect(body).toContain("Dejas constancia");
 });
 
-test.each(["antispam", "negociador", "notario"])("existe la skill %s", (name) => {
+test.each(["antispam", "buscador", "comparador", "notario"])("existe la skill %s", (name) => {
   expect(loadSkill(name).length).toBeGreaterThan(50);
 });
 

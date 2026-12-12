@@ -53,8 +53,3 @@ next-env.d.ts
 .superpowers/
 recordings/last-*.json
 .e2e/
-
-# agents/tienda (uv)
-.venv/
-__pycache__/
-.pytest_cache/

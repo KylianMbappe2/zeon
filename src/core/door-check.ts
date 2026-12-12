@@ -14,7 +14,7 @@ export async function checkAtDoor(text: string, check: InjectionCheck): Promise<
   const message: EnvoyMessage = {
     id: randomUUID(), from: "luis", to: "neo", taskId: "prueba-puerta", type: "info", topic: "other", body: { text }, sentAt: new Date().toISOString(),
   };
-  const ctx = { registry: new Map([[luis.card.id, luis.card]]), mandate: loadMandate("ana"), activeCounterparts: new Set<string>() };
+  const ctx = { registry: new Map([[luis.card.id, luis.card]]), mandate: loadMandate("ana") };
   const verdict = await inspect(signMessage(message, luis.privateKey), ctx, check);
-  return verdict.allowed ? { ...verdict, specialist: route(message, verdict.topic).specialist } : verdict;
+  return verdict.allowed ? { ...verdict, specialist: route(verdict.topic).specialist } : verdict;
 }

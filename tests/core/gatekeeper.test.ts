@@ -7,7 +7,7 @@ import type { AgentCard, EnvoyMessage } from "../../src/core/protocol";
 const id = (name: string) => createIdentity({ id: name, owner: name, vendor: "script", kind: "personal" });
 const [luis, esencia, promo] = [id("luis"), id("esencia"), id("promo")];
 const registry = new Map<string, AgentCard>([luis, esencia, promo].map((i) => [i.card.id, i.card]));
-const ctx = { registry, mandate: loadMandate("ana"), activeCounterparts: new Set(["esencia"]) };
+const ctx = { registry, mandate: { ...loadMandate("ana"), contacts: ["luis", "esencia"] } };
 
 const msg = (from: string, body: EnvoyMessage["body"]): EnvoyMessage => ({
   id: "m", from, to: "ana", taskId: "t", type: "info", topic: "other", body, sentAt: "2026-12-14T10:00:00.000Z",
@@ -62,12 +62,6 @@ describe("inspect", () => {
     expect(v).toEqual({ allowed: false, reasons: ["sin_revisar"], detail: "" });
     expect(String(log.mock.calls[0])).toContain("ENOENT"); // the owner still finds the cause in the server log
     log.mockRestore();
-  });
-
-  test("contraparte activa no cuenta como desconocida", async () => {
-    const env = signMessage(msg("promo", { price: 300 }), promo.privateKey);
-    const v = await inspect(env, { ...ctx, activeCounterparts: new Set(["promo"]) }, manipulative);
-    expect(v.allowed).toBe(true);
   });
 
   test.each([

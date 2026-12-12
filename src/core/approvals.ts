@@ -2,7 +2,7 @@ import type { Bus } from "./bus";
 import type { AgentId } from "./protocol";
 
 export interface ApprovalGate {
-  request(q: { id: string; actor: AgentId; question: string; amount?: number }): Promise<boolean>;
+  request(q: { id: string; actor: AgentId; question: string }): Promise<boolean>;
   resolve(id: string, approved: boolean): boolean;
   /** Nobody is left to answer: settle what is pending, and anything asked later, as "no". */
   close(): void;

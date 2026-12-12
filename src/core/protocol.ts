@@ -21,8 +21,6 @@ export const EnvoyMessageSchema = z.object({
   body: z.object({
     product: z.string().optional(),
     price: z.number().optional(),
-    deliveryDays: z.number().optional(),
-    orderId: z.string().optional(),
     text: z.string().optional(),
     wants: z.array(z.string()).optional(),
   }),

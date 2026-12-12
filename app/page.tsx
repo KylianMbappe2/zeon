@@ -9,13 +9,12 @@ import { Chat } from "./components/Chat";
 import { Composer, ModeSwitch, type Mode } from "./components/Composer";
 import { DoorTest } from "./components/DoorTest";
 import { AppIcon, NeoIcon } from "./components/icons";
-import { NegotiationTable } from "./components/NegotiationTable";
-import { NoticeCard, OfferCard, Pillar } from "./components/Pillar";
+import { ListingCard, NoticeCard, Pillar } from "./components/Pillar";
 import { SummaryPanel } from "./components/SummaryPanel";
 
 // Neo's subagents, and the event after which each one is at work.
-const SUBAGENTS = ["Antispam", "Negociador", "Verificador", "Notario"];
-const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam", filtered: "", chosen: "Negociador", approval_requested: "", approval_resolved: "Negociador", verified: "Notario" };
+const SUBAGENTS = ["Antispam", "Comparador", "Notario"];
+const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam", listing: "Comparador", filtered: "", link: "Notario" };
 
 /** The line between Neo and another agent; each message travels along it, red when Neo stops it. */
 function Wire({ side, last }: { side: "left" | "right"; last?: TimelineItem }) {
@@ -34,28 +33,30 @@ export default function Home() {
   const [notice, setNotice] = useState<string | null>(null);
   const source = useRef<EventSource | null>(null);
   const view = useMemo(() => reduceEvents(events), [events]);
-  // Before the first run, the recorded cast and request fill the pillars and the chat box.
+  // Before the first run, the recorded cast fills the pillars; its request is what Repetición replays.
   const [cast, setCast] = useState<BusEvent[]>([]);
   const castView = useMemo(() => reduceEvents(cast), [cast]);
   const agents = events.length ? view.agents : castView.agents;
-  const request = castView.timeline.find((i) => i.from === "tu")?.detail;
+  const recorded = castView.timeline.find((i) => i.from === "tu")?.title;
 
   useEffect(() => () => source.current?.close(), []);
   useEffect(() => {
     fetch("/api/cast")
       .then((r) => (r.ok ? r.json() : []))
       .then(setCast)
-      .catch(() => {}); // no cast: the pillars just wait for Iniciar
+      .catch(() => {}); // no cast: the pillars just wait for a search
   }, []);
 
-  function start() {
+  function start(request: string) {
     source.current?.close();
     setEvents([]);
     setNotice(null);
     setRunning(true);
+    const params = new URLSearchParams(mode === "live" ? { mode, q: request } : { mode });
     // ?speed=0.5 on the page slows the Repetición for a narrated presentation
     const speed = new URLSearchParams(window.location.search).get("speed");
-    const es = new EventSource(`/api/run?mode=${mode}${speed ? `&speed=${encodeURIComponent(speed)}` : ""}`);
+    if (speed) params.set("speed", speed);
+    const es = new EventSource(`/api/run?${params}`);
     source.current = es;
     let received = 0;
     es.onmessage = (m) => {
@@ -71,7 +72,7 @@ export default function Home() {
     es.onerror = () => {
       es.close();
       setRunning(false);
-      if (received === 0) setNotice("No se pudo iniciar. ¿Ya hay una corrida en curso? Puedes usar el modo Repetición.");
+      if (received === 0) setNotice("No se pudo iniciar. ¿Ya hay una búsqueda en curso? Espera unos segundos o usa Repetición.");
     };
   }
 
@@ -85,15 +86,13 @@ export default function Home() {
     if (!res.ok) setNotice("No se pudo enviar tu respuesta; Neo lo tomará como un no.");
   }
 
-  const offers = view.timeline.filter((i) => i.offer);
-  const notices = view.timeline.filter((i) => i.tone === "blocked" && i.from === "ofertamax");
+  const notices = view.timeline.filter((i) => i.tone === "blocked" && i.from === "hermes");
   const pending = view.pendingApproval;
-  const chat = view.timeline.filter((i) => i.icon !== "decision" && !(pending && i.icon === "ask" && i.from !== "tu" && i.detail === pending.question));
+  const chat = view.timeline.filter((i) => !i.listing && i.title !== pending?.question); // the open question is its own card
   const simulated = (id: string) => agents[id]?.simulated ?? false;
   const working = running ? AT_WORK[events.findLast((e) => e.kind in AT_WORK)?.kind ?? ""] : undefined;
-  // Esencia Norte's Hermes and the spammer's are on the right; Muse, and the shops it found, on the left
   const crossing = view.timeline.filter((i) => i.to === "neo" || (i.from === "neo" && i.to));
-  const onRight = (i: TimelineItem) => (i.offer ? i.from === "esencia" && i.tone !== "blocked" : agents[i.from === "neo" ? i.to! : i.from]?.vendor === "hermes");
+  const onRight = (i: TimelineItem) => i.from === "hermes" || i.to === "hermes";
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen">
@@ -104,10 +103,8 @@ export default function Home() {
       <div className="relative mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
         <Wire side="left" last={crossing.findLast((i) => !onRight(i))} />
         <Wire side="right" last={crossing.findLast(onRight)} />
-        <Pillar vendor="muse" name="Tu Muse" role="Compra por ti" simulated={simulated("muse")} label="Encontró en internet" Icon={Globe} note="tiendas de ejemplo" empty="Nada todavía">
-          {offers.map((it) => (
-            <OfferCard key={it.seq} it={it} shop={agents[it.from]?.owner ?? it.from} />
-          ))}
+        <Pillar vendor="muse" name="Tu Muse" role="Compra por ti" simulated={simulated("muse")} label="Encontró en internet" Icon={Globe} empty="Aquí verás lo que encuentre">
+          {view.timeline.flatMap((it) => (it.listing ? [<ListingCard key={it.seq} listing={it.listing} />] : []))}
         </Pillar>
         <section aria-labelledby="neo-title" className="order-first flex min-h-0 flex-col px-4 pt-2 pb-4 lg:order-none lg:px-0">
           <div className="relative flex flex-col items-center text-center">
@@ -135,10 +132,9 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <NegotiationTable n={view.negotiation} />
           <div className="card relative mt-3 min-h-72 flex-1 overflow-hidden rounded-[28px]! lg:min-h-0">
             <div className="h-full overflow-y-auto">
-              <Chat items={chat} agents={agents} working={running && !pending && !view.summary}>
+              <Chat items={chat} agents={agents} working={running && !pending && !view.summary && (view.searched && !view.timeline.some((i) => i.listing) ? "Tu Muse busca en internet…" : "Neo está trabajando…")}>
                 {pending && <ApprovalCard approval={pending} replay={mode === "replay"} onAnswer={answer} />}
                 {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}
               </Chat>
@@ -149,12 +145,12 @@ export default function Home() {
                   {notice}
                 </p>
               )}
-              <Composer request={request} running={running} onStart={start} />
+              <Composer mode={mode} recorded={recorded} running={running} onStart={start} />
             </div>
           </div>
           <DoorTest />
         </section>
-        <Pillar vendor="hermes" name="Hermes" role="Vende por Esencia Norte" simulated={simulated("esencia")} label="Spam de otro Hermes" note={simulated("ofertamax") ? "simulado" : undefined} Icon={Bell} empty="Nada todavía">
+        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despierto: alguien buscó" : "Dormido hasta que alguien busque"} asleep={!view.searched} simulated={simulated("hermes")} label="Spam que intentó mandarte" Icon={Bell} empty="Nada todavía">
           {notices.map((it) => (
             <NoticeCard key={it.seq} it={it} vendor="hermes" sender={agents[it.from]?.owner ?? it.from} />
           ))}

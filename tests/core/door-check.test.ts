@@ -6,7 +6,7 @@ test("un mensaje limpio de un contacto pasa y el generalista lo enruta por su te
   const check = vi.fn<InjectionCheck>(async () => ({ category: "limpio", topic: "precio", why: "" }));
   const v = await checkAtDoor("¿Te lo dejo en $1,080?", check);
   expect(check).toHaveBeenCalledWith("¿Te lo dejo en $1,080?");
-  expect(v).toMatchObject({ allowed: true, reasons: [], category: "limpio", specialist: "negociador" });
+  expect(v).toMatchObject({ allowed: true, reasons: [], category: "limpio", specialist: "comparador" });
 });
 
 test("solo decide el texto: el remitente es un contacto con firma válida", async () => {

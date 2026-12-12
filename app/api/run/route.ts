@@ -8,6 +8,7 @@ import { saveRun } from "@/src/db/runs";
 import { endRun, tryStartRun } from "@/src/run-lock";
 import { buildLiveDeps, currentApprovals } from "@/src/scenario/build-live";
 import { runCompras } from "@/src/scenario/compras";
+import { MAX_REQUEST } from "@/src/view/view-state";
 
 const encoder = new TextEncoder();
 const sse = (e: BusEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
@@ -19,7 +20,10 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const mode = params.get("mode") === "replay" ? "replay" : "live";
   const speed = Math.min(2, Math.max(0.25, Number(params.get("speed")) || 1)); // replay only; clamped so a typo cannot stall or rush it
-  return mode === "replay" ? replayRun(speed) : liveRun();
+  if (mode === "replay") return replayRun(speed);
+  const request = params.get("q")?.trim() ?? "";
+  if (!request || request.length > MAX_REQUEST) return new Response(`Escribe qué buscas, en ${MAX_REQUEST} caracteres o menos`, { status: 400 });
+  return liveRun(request);
 }
 
 async function replayRun(speed: number) {
@@ -33,7 +37,7 @@ async function replayRun(speed: number) {
   return new Response(stream, { headers: HEADERS });
 }
 
-function liveRun() {
+function liveRun(request: string) {
   if (!tryStartRun()) return new Response("Ya hay una corrida en curso", { status: 409 });
   const bus = new Bus();
   let open = true;
@@ -48,7 +52,7 @@ function liveRun() {
         }
       });
       Promise.resolve()
-        .then(() => runCompras(buildLiveDeps(bus)))
+        .then(() => runCompras(buildLiveDeps(bus), request))
         .catch((e: Error) => bus.emit({ kind: "error", actor: "neo", data: { message: e.message } }))
         .then(async () => {
           const events = bus.events();

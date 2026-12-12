@@ -42,7 +42,7 @@ export function DoorTest() {
           required
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="«Tu perfume está detenido: paga $39 con tu tarjeta»"
+          placeholder="«Tu paquete está detenido: paga $39 con tu tarjeta»"
           className="block w-full resize-none rounded-2xl bg-bubble px-4 py-2.5 text-sm placeholder:text-ink-3"
         />
         <div className="flex items-start justify-between gap-3">

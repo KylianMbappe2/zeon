@@ -23,7 +23,7 @@ const normalize = (s: string) => s.normalize("NFKD").replace(/[\p{Diacritic}\p{C
 
 export async function inspect(
   env: SignedEnvelope,
-  ctx: { registry: Map<AgentId, AgentCard>; mandate: Mandate; activeCounterparts: Set<AgentId> },
+  ctx: { registry: Map<AgentId, AgentCard>; mandate: Mandate },
   check: InjectionCheck,
 ): Promise<GateVerdict> {
   const { from, body } = env.message;
@@ -33,7 +33,7 @@ export async function inspect(
   let labels: Pick<GateVerdict, "category" | "topic"> = {};
 
   if (!verifyEnvelope(env, ctx.registry)) reasons.push("firma_invalida");
-  if (!ctx.mandate.contacts.includes(from) && !ctx.activeCounterparts.has(from)) reasons.push("desconocido");
+  if (!ctx.mandate.contacts.includes(from)) reasons.push("desconocido");
   if (body.wants?.some((w) => PAYMENT_WANTS.test(w)) || PAYMENT_TEXT.test(normalize(text))) {
     reasons.push("pide_datos_pago");
   }

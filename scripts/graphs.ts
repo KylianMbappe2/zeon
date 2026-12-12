@@ -3,7 +3,6 @@
 import { StateGraph } from "@langchain/langgraph";
 import { createApprovalGate } from "../src/core/approvals";
 import { Bus } from "../src/core/bus";
-import { createOrderDb } from "../src/core/specialists/verifier";
 import type { Llm } from "../src/llm/claude";
 import { runCompras, scriptedHermes, scriptedMuse } from "../src/scenario/compras";
 
@@ -17,12 +16,12 @@ StateGraph.prototype.compile = function (this: StateGraph<never>, ...args: Param
   return g;
 } as typeof compile;
 
-const llm: Llm = { structured: async ({ schema }) => schema.parse({ text: "Apartado." }) };
+const llm: Llm = { structured: async ({ schema }) => schema.parse({ text: "Listo.", items: [{ i: 0, label: "sirve" }] }) };
 async function main() {
   const bus = new Bus();
   await runCompras({
-    llm, check: async () => ({ category: "limpio", topic: "otro", why: "" }), muse: scriptedMuse(), hermes: scriptedHermes(), bus,
-    approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => true }), db: createOrderDb(),
+    llm, comparador: llm, market: { search: async () => [{ title: "Perfume", price: 250, url: "https://www.sears.com.mx/p/1" }] }, check: async () => ({ category: "limpio", topic: "otro", why: "" }), muse: scriptedMuse(), hermes: scriptedHermes(), bus,
+    approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => true }),
   });
   const [firewall, purchase] = compiled;
   for (const [title, g] of [["La compra", purchase], ["Neo: recibir", firewall]] as const) {

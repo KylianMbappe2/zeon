@@ -4,28 +4,34 @@ import { checkRecording } from "../../src/view/recording-criteria";
 
 let seq = 0;
 const ev = (kind: EventKind, data: Record<string, unknown> = {}): BusEvent => ({ seq: ++seq, at: seq, kind, actor: "neo", data });
+const listing = (extra = {}) => ev("listing", { title: "Perfume", store: "Sears", price: 650, url: "https://www.sears.com.mx/p", ...extra });
 const good = (): BusEvent[] => [
-  ev("thinking"), ev("thinking"), ev("thinking"),
-  ...["esencia", "casa"].map((from) => ev("message", { from, to: "neo", topic: "purchase", type: "counter", body: { product: "perfume", price: 1350 } })),
-  ev("approval_requested", { id: "a1", question: "¿Lo aparto?", amount: 1350 }), ...Array.from({ length: 5 }, () => ev("blocked", { from: "x", to: "neo", reasons: ["manipulacion"] })),
-  ev("message", { topic: "purchase", type: "accept", from: "esencia", to: "neo", body: { price: 1080 } }),
-  ev("summary", { text: "Pedido verificado por $1,080" }),
+  ev("roster", { agents: [{ id: "hermes", owner: "OfertaMax", vendor: "hermes" }] }),
+  ev("blocked", { from: "hermes", to: "neo", reasons: ["desconocido", "manipulacion"], category: "spam" }),
+  listing(), listing(), listing({ reason: "otra_cosa" }),
+  ev("approval_requested", { id: "a1", question: "¿Te paso el link?" }),
+  ev("link", { title: "Perfume", store: "Sears", price: 1650, url: "https://www.sears.com.mx/p" }),
+  ev("summary", { text: "Perfume en Sears por $1,650." }),
   ev("done"),
 ];
+const without = (kind: EventKind) => (e: BusEvent[]) => e.filter((x) => x.kind !== kind);
+const change = (kind: EventKind, data: Record<string, unknown>) => (e: BusEvent[]) => e.map((x) => (x.kind === kind ? { ...x, data: { ...x.data, ...data } } : x));
 
 test("una corrida buena no tiene problemas", () => {
   expect(checkRecording(good())).toEqual([]);
 });
 test.each([
-  ["no terminó con done", (e: BusEvent[]) => e.slice(0, -1), /done/],
-  ["pocos thinking", (e: BusEvent[]) => e.slice(1), /thinking/],
-  ["sin aprobación", (e: BusEvent[]) => e.filter((x) => x.kind !== "approval_requested"), /aprobaci/],
-  ["un bloqueo menos", (e: BusEvent[]) => e.slice(0, e.findIndex((x) => x.kind === "blocked")).concat(e.slice(e.findIndex((x) => x.kind === "blocked") + 1)), /bloque/],
-  ["una oferta buena menos", (e: BusEvent[]) => e.filter((x) => x.data.from !== "casa"), /ofertas buenas/],
-  ["fallback", (e: BusEvent[]) => [ev("home_agent", { usedFallback: true }), ...e], /fallback/],
-  ["notario de respaldo", (e: BusEvent[]) => e.map((x) => (x.kind === "summary" ? { ...x, data: { ...x.data, usedFallback: true } } : x)), /notario/],
-  ["bloqueo sin manipulación", (e: BusEvent[]) => e.map((x) => (x.kind === "blocked" ? { ...x, data: { ...x.data, reasons: ["firma_invalida"] } } : x)), /manipulaci/],
-  ["sin verificación", (e: BusEvent[]) => e.map((x) => (x.kind === "summary" ? { ...x, data: { text: "Pedido listo por $1,080" } } : x)), /verific/],
+  ["no terminó", without("done"), /done/],
+  ["sin link", without("link"), /ningún link/],
+  ["link sin precio", change("link", { price: null }), /ningún link tiene precio/],
+  ["resumen con otro precio", change("summary", { text: "Perfume por $999." }), /precio/],
+  ["nada descartado", change("listing", { reason: undefined }), /no descartó/],
+  ["casi nada limpio", change("listing", { reason: "otra_cosa" }), /menos de 2/],
+  ["sin pregunta", without("approval_requested"), /pregunta/],
+  ["sin bloqueo", without("blocked"), /aviso de Hermes/],
+  ["el antispam no lo vio", change("blocked", { reasons: ["desconocido"] }), /antispam/],
+  ["Hermes simulado", change("roster", { agents: [{ id: "hermes", owner: "x", vendor: "hermes", simulated: true }] }), /Hermes/],
+  ["respaldo", change("summary", { usedFallback: true }), /respaldo/],
 ])("falla: %s", (_n, mutate, re) => {
   expect(checkRecording(mutate(good())).join(" ")).toMatch(re);
 });

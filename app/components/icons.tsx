@@ -33,17 +33,3 @@ export function NeoIcon({ size }: { size: number }) {
     </span>
   );
 }
-
-/** What is for sale, drawn: amber when the offer is good, grey when it was stopped. */
-export function Perfume({ stopped }: { stopped: boolean }) {
-  return (
-    <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${stopped ? "bg-fill text-ink-3" : "bg-[#fff1dc] text-amber"}`}>
-      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden className="size-7">
-        <rect x="12.5" y="3" width="7" height="5" rx="1.6" />
-        <rect x="11" y="9" width="10" height="2.6" rx="1" opacity="0.55" />
-        <rect x="6.5" y="12.5" width="19" height="16.5" rx="5.5" opacity="0.28" />
-        <path d="M6.5 19.5h19V23.500a5.500 5.500 0 0 1-5.500 5.500h-8a5.500 5.500 0 0 1-5.500-5.500z" opacity="0.75" />
-      </svg>
-    </span>
-  );
-}

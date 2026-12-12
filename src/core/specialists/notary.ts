@@ -6,18 +6,19 @@ import { money, plainNumbers } from "../money";
 const SummarySchema = z.object({ text: z.string().min(1) });
 
 export async function summarize(
-  facts: { product: string; shop: string; price: number; verified: boolean; blocked: number },
+  facts: { product: string; store: string; price: number | null; also?: { store: string; price: number }; discarded: number; blocked: number },
   llm: Llm,
 ): Promise<{ text: string; usedFallback: boolean }> {
-  const { product, shop, price, verified, blocked } = facts;
+  const { product, store, price, also, discarded, blocked } = facts;
+  const figure = price ?? also?.price; // the one amount the line must get right
   try {
-    const r = await llm.structured({ system: loadSkill("notario"), user: JSON.stringify({ ...facts, price: money(price) }), schema: SummarySchema });
-    if (plainNumbers(r.text).includes(`$${price}`)) return { text: r.text, usedFallback: false };
+    const r = await llm.structured({ system: loadSkill("notario"), user: JSON.stringify({ ...facts, price: price === null ? null : money(price), also: also && { ...also, price: money(also.price) } }), schema: SummarySchema });
+    if (figure === undefined || plainNumbers(r.text).includes(plainNumbers(money(figure)))) return { text: r.text, usedFallback: false };
   } catch {
     // fall through to the template
   }
   return {
-    text: `${product} en ${shop} por ${money(price)}, apartado${verified ? " y verificado" : ""}. Frené ${blocked} ${blocked === 1 ? "intento" : "intentos"}.`,
+    text: `${product} en ${store}${price === null ? ", con el precio por confirmar" : ` por ${money(price)}`}${also ? `, y en ${also.store} por ${money(also.price)}` : ""}. Descarté ${discarded} ${discarded === 1 ? "resultado" : "resultados"} y frené ${blocked} ${blocked === 1 ? "aviso" : "avisos"}.`,
     usedFallback: true,
   };
 }

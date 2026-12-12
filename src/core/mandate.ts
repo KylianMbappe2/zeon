@@ -6,9 +6,6 @@ import type { AgentId } from "./protocol";
 export const MandateSchema = z.object({
   owner: z.string(),
   contacts: z.array(z.string()),
-  autoLimit: z.number().nonnegative(),
-  hardLimit: z.number().nonnegative(),
-  autonomy: z.number().min(0).max(1),
 });
 export type Mandate = z.infer<typeof MandateSchema>;
 

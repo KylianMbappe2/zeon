@@ -2,54 +2,48 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Bus } from "../../src/core/bus";
 import type { Llm } from "../../src/llm/claude";
+import type { ClaudeCodeOptions } from "../../src/llm/claude-code";
 import { buildLiveDeps } from "../../src/scenario/build-live";
-
-process.env.DATABASE_URL ??= "postgres://zeon:zeon@localhost:5432/zeon"; // postgres.js connects lazily
 
 function setup(museAuthExists = () => false, hermesConfig: () => { provider: string; model: string } | undefined = () => undefined) {
   const bus = new Bus();
   const systems: string[] = [];
-  const models: (string | undefined)[] = [];
+  const calls: ClaudeCodeOptions[] = [];
   const deps = buildLiveDeps(bus, {
     museAuthExists,
     hermesConfig,
-    tiendaUrl: () => undefined,
-    llmFactory: (onThought, model) => {
-      models.push(model);
+    llmFactory: (o) => {
+      calls.push(o);
       return {
         async structured({ system }) {
-          onThought("hola");
+          o.onThought?.("hola");
           systems.push(system);
           return { answer: "{}" } as never;
         },
       } satisfies Llm;
     },
   });
-  return { deps, systems, models, thoughts: () => bus.events().filter((e) => e.kind === "thinking").map((e) => [e.actor, e.data.subagent]) };
+  return { deps, systems, calls, thoughts: () => bus.events().filter((e) => e.kind === "thinking").map((e) => e.actor) };
 }
 const call = { system: "base", user: "u", schema: z.any() };
 
 describe("buildLiveDeps", () => {
-  it("Muse y el negociador piensan en voz alta con su nombre; el resto trabaja callado", async () => {
-    const { deps, thoughts } = setup();
+  it("Muse piensa en voz alta, de tú y sin hablar de JSON; el resto trabaja callado", async () => {
+    const { deps, thoughts, systems } = setup();
     await deps.muse.ask("hola");
     await deps.llm.structured(call);
+    await deps.comparador.structured(call);
     await deps.hermes.ask("hola");
-    await deps.negotiatorLlm!.structured(call);
-    await deps.check("hola").catch(() => {}); // the fake returns no labels
-    expect(thoughts()).toEqual([["muse", undefined], ["neo", "negociador"]]);
-  });
-
-  it("la instrucción de pensar habla de tú y no menciona JSON", async () => {
-    const { deps, systems } = setup();
-    await deps.negotiatorLlm!.structured(call);
-    expect(systems[0]).toMatch(/^base\n\n/);
+    expect(thoughts()).toEqual(["muse"]);
     expect(systems[0]).toMatch(/háblale de tú/);
     expect(systems[0]).toMatch(/no menciones JSON/i);
   });
 
-  it("una sesión por papel, y el antispam en haiku", () => {
-    expect(setup().models.sort()).toEqual(["haiku", undefined, undefined, undefined, undefined]);
+  it("la búsqueda es la única sesión con una herramienta, y es solo WebSearch", async () => {
+    const { deps, calls } = setup();
+    expect(calls.some((c) => c.tools)).toBe(false);
+    await deps.market.search({ product: "x", maxPrice: null, site: null }).catch(() => {}); // the fake returns no items
+    expect(calls.filter((c) => c.tools).map((c) => c.tools)).toEqual([["WebSearch"]]);
   });
 
   it("usa Muse solo si hay sesión; si no, la interpreta Claude", () => {
@@ -66,14 +60,8 @@ describe("buildLiveDeps", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const err = new Error("boom");
     const deps = buildLiveDeps(new Bus(), { museAuthExists: () => false, llmFactory: () => ({ structured: () => Promise.reject(err) }) });
-    await expect(deps.negotiatorLlm!.structured(call)).rejects.toBe(err);
-    expect(String(warn.mock.calls[0][0])).toMatch(/negociador.*boom/);
+    await expect(deps.comparador.structured(call)).rejects.toBe(err);
+    expect(String(warn.mock.calls[0][0])).toMatch(/comparador.*boom/);
     warn.mockRestore();
-  });
-
-  it("la tienda de Python solo entra si hay URL", () => {
-    const llmFactory = () => ({ structured: async () => ({}) as never });
-    expect(buildLiveDeps(new Bus(), { llmFactory, tiendaUrl: () => undefined }).esencia).toBeUndefined();
-    expect(buildLiveDeps(new Bus(), { llmFactory, tiendaUrl: () => "http://127.0.0.1:8787" }).esencia).toBeDefined();
   });
 });

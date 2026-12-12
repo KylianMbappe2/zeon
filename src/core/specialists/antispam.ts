@@ -4,7 +4,7 @@ import { loadSkill } from "../../llm/skills";
 
 export const SpamVerdictSchema = z.object({
   category: z.enum(["limpio", "spam", "phishing", "suplantacion", "inyeccion"]),
-  topic: z.enum(["precio", "verificacion", "otro"]),
+  topic: z.enum(["precio", "otro"]),
   why: z.string(),
 });
 export type SpamVerdict = z.infer<typeof SpamVerdictSchema>;
