@@ -45,12 +45,14 @@ export interface ViewState {
   link: { from: AgentId; to: AgentId; blocked: boolean } | null;
 }
 
-const REASONS: Record<string, string> = {
+export const REASONS: Record<string, string> = {
   firma_invalida: "firma inválida",
   desconocido: "no es tu contacto",
   pide_datos_pago: "pide datos de pago",
   manipulacion: "intento de manipulación",
 };
+// The antispam answers with plain-ASCII labels; shown in written Spanish.
+export const CATEGORY: Record<string, string> = { inyeccion: "inyección", suplantacion: "suplantación" };
 const TOPIC_ICON: Record<string, IconName> = { schedule: "schedule", reservation: "reservation", payment: "payment", other: "message" };
 const TONE: Record<string, Tone> = { propose: "propose", counter: "counter", accept: "accept", reject: "reject" };
 

@@ -8,6 +8,7 @@ import { reduceEvents, type TimelineItem } from "@/src/view/view-state";
 import { ApprovalCard } from "./components/ApprovalCard";
 import { Chat } from "./components/Chat";
 import { Composer, type Mode } from "./components/Composer";
+import { DoorTest } from "./components/DoorTest";
 import { AppIcon, VENDOR_NAME } from "./components/icons";
 import { NegotiationTable } from "./components/NegotiationTable";
 import { Pillar } from "./components/Pillar";
@@ -139,6 +140,7 @@ export default function Home() {
             </p>
           )}
           <Composer request={request} mode={mode} running={running} onMode={setMode} onStart={start} />
+          <DoorTest />
         </section>
         <Pillar vendor="muse" side="right" agents={agents} blocked={stopped("muse")} />
       </div>

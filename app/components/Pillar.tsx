@@ -1,12 +1,9 @@
 import { ShieldX } from "lucide-react";
 import type { Vendor } from "@/src/core/protocol";
-import type { AgentView, TimelineItem } from "@/src/view/view-state";
+import { CATEGORY, type AgentView, type TimelineItem } from "@/src/view/view-state";
 import { AppIcon, VENDOR_NAME } from "./icons";
 
 /** An outside agent beside the embassy: who it is, and what it tried to send. */
-// The antispam answers with plain-ASCII labels; show them in written Spanish.
-const CATEGORY: Record<string, string> = { inyeccion: "inyección", suplantacion: "suplantación" };
-
 export function Pillar({ vendor, side, agents, blocked }: { vendor: Vendor; side: "left" | "right"; agents: Record<string, AgentView>; blocked: TimelineItem[] }) {
   const name = VENDOR_NAME[vendor];
   const simulated = Object.values(agents).some((a) => a.vendor === vendor && a.simulated);
