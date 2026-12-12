@@ -19,8 +19,17 @@ export default function Home() {
   const [notice, setNotice] = useState<string | null>(null);
   const source = useRef<EventSource | null>(null);
   const view = useMemo(() => reduceEvents(events), [events]);
+  // Before the first run, show the recorded cast so the network is never a row of blank robots.
+  const [cast, setCast] = useState<BusEvent[]>([]);
+  const agents = useMemo(() => (events.length ? view.agents : reduceEvents(cast).agents), [events.length, view.agents, cast]);
 
   useEffect(() => () => source.current?.close(), []);
+  useEffect(() => {
+    fetch("/api/cast")
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setCast)
+      .catch(() => {}); // no cast: the network just waits for Iniciar
+  }, []);
 
   function start() {
     source.current?.close();
@@ -77,14 +86,14 @@ export default function Home() {
         </p>
       )}
       <div className="shrink-0 border-b border-line py-4">
-        <Workflow steps={view.steps} agents={view.agents} />
+        <Workflow steps={view.steps} agents={agents} />
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[400px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
         <section aria-labelledby="agents-title" className="min-h-0 overflow-y-auto py-6 lg:pr-8">
           <h2 id="agents-title" className="mb-4 label-caps text-ink-3">
             Agentes
           </h2>
-          <AgentNetwork agents={view.agents} link={view.link} pulse={view.timeline.length} />
+          <AgentNetwork agents={agents} link={view.link} pulse={view.timeline.length} />
         </section>
         <section aria-labelledby="timeline-title" className="relative min-h-0 overflow-y-auto py-6 lg:px-8">
           <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">

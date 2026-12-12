@@ -9,6 +9,8 @@ const agreed = reduceEvents(JSON.parse(readFileSync("recordings/demo.json", "utf
 // E2E-01: the recorded run plays back offline with every beat of the demo on screen.
 test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout: 120_000 }, async ({ app, screen }) => {
   await app.open("/");
+  // before starting, the network already shows who takes part, with their logos
+  await expect(screen.getByRole("list", "Agentes conectados").getByRole("listitem", "spam, Hermes, simulado")).toBeVisible();
   await screen.getByRole("radio", "Repetición").check();
   await screen.getByRole("button", "Iniciar").tap();
 
