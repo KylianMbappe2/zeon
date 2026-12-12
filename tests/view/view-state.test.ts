@@ -41,6 +41,11 @@ describe("reduceEvents", () => {
     expect(s.timeline[0].category).toBe("phishing");
   });
 
+  test("el pensamiento se muestra sin marcas de formato del modelo", () => {
+    const s = reduceEvents([roster, ev("thinking", "ana", { text: "Lo marco como `inyeccion` y **lo bloqueo**." })]);
+    expect(s.timeline[0].detail).toBe("Lo marco como inyeccion y lo bloqueo.");
+  });
+
   test("el pensamiento de un subagente lleva su nombre", () => {
     const s = reduceEvents([roster, ev("thinking", "ana", { text: "Ofrezco 270.", subagent: "negociador" })]);
     expect(s.timeline[0]).toMatchObject({ tone: "thought", from: "ana", subagent: "negociador" });

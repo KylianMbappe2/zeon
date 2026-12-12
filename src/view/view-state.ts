@@ -96,7 +96,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         }
         break;
       case "thinking": {
-        const text = String(d.text ?? "").replace(/\s*\n\s*/g, " ").trim();
+        const text = String(d.text ?? "").replace(/`|\*\*/g, "").replace(/\s*\n\s*/g, " ").trim(); // the model sometimes writes markdown marks
         push({ actor: e.actor, tone: "thought", icon: "thought", from: e.actor, title: "Piensa", detail: text.length > 280 ? `${text.slice(0, 280)}…` : text, ...(d.subagent ? { subagent: d.subagent } : {}) }, e);
         break;
       }
