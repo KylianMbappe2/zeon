@@ -92,7 +92,7 @@ describe("reduceEvents", () => {
 describe("pensamientos y mesa de negociación", () => {
   test("un thinking crea fila thought y la tarjeta queda pensando", () => {
     const s = reduceEvents([roster, ev("thinking", "ana", { text: "Sopeso el precio" })]);
-    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "💭", title: "El agente de Ana piensa", detail: "Sopeso el precio" });
+    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "thought", title: "El agente de Ana piensa", detail: "Sopeso el precio" });
     expect(s.agents.ana.status).toBe("thinking");
   });
 
@@ -139,9 +139,13 @@ describe("el flujo de 7 pasos", () => {
     expect(s.steps[4]).toMatchObject({ id: "decide", alert: true });
   });
 
-  test("la repetición completa termina con cada paso hecho y su resultado", () => {
-    const s = reduceEvents(demo);
-    expect(status(s)).toBe("done done done done done done done");
-    expect(s.steps.map((p) => p.result)).toEqual([undefined, "Viernes 8pm · tacos", "Piden $350", "2 bloqueados", "Dijo que no", `Acuerdo $${s.negotiation.agreed}`, "Reserva verificada"]);
+  test("la repetición completa termina con cada paso hecho", () => {
+    expect(status(reduceEvents(demo))).toBe("done done done done done done done");
+  });
+
+  test("cada paso dice quién participa (tú, o los agentes por su id) y lleva un icono, no un emoji", () => {
+    const s = reduceEvents([]);
+    expect(s.steps.map((p) => p.who.join("+"))).toEqual(["tu+ana", "ana+luis+sofi", "ana+taqueria", "ana+promo", "tu", "ana+taqueria", "ana+taqueria"]);
+    for (const p of s.steps) expect(p.icon).toMatch(/^[a-z]+$/);
   });
 });

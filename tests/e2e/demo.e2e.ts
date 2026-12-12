@@ -18,7 +18,7 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
   await expect(screen.getByRole("heading", "Tu embajada te pregunta")).toBeVisible({ timeout: 30_000 });
   await expect(screen.getByRole("button", "Sí, acepto $350")).toBeDisabled();
 
-  const notary = screen.getByRole("region", "📜 Bitácora del notario");
+  const notary = screen.getByRole("region", "Bitácora del notario");
   await expect(notary).toContainText(`$${agreed}`, { timeout: 40_000 });
   await expect(notary).toContainText(/verificad[oa]/i);
 
@@ -29,8 +29,7 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
 
   // the 7-step flow at the top ends with every step done
   const flow = screen.getByRole("list", "Flujo de la cena");
-  await expect(flow).toContainText("Reserva verificada");
-  await expect(flow).toContainText(`Acuerdo $${agreed}`);
+  await expect(flow.getByText("hecho")).toHaveCount(7);
 
   // the table must be on screen at the end, not scrolled away with the timeline
   const table = screen.getByRole("region", "Mesa de negociación");

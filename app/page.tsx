@@ -10,6 +10,7 @@ import { NegotiationTable } from "./components/NegotiationTable";
 import { SummaryPanel } from "./components/SummaryPanel";
 import { Timeline } from "./components/Timeline";
 import { Workflow } from "./components/Workflow";
+import { ShieldX } from "lucide-react";
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("live");
@@ -72,7 +73,7 @@ export default function Home() {
         </p>
       )}
       <div className="shrink-0 border-b border-line py-4">
-        <Workflow steps={view.steps} />
+        <Workflow steps={view.steps} agents={view.agents} />
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[260px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
         <section aria-labelledby="agents-title" className="min-h-0 overflow-y-auto py-6 lg:pr-8">
@@ -91,7 +92,7 @@ export default function Home() {
         </section>
         <section aria-labelledby="timeline-title" className="relative min-h-0 overflow-y-auto py-6 lg:px-8">
           <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">
-            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 text-signal">· 🛂 {view.blockedCount} {view.blockedCount === 1 ? "bloqueado" : "bloqueados"}</span>}
+            Quién habla con quién {view.blockedCount > 0 && <span className="ml-2 inline-flex items-center gap-1.5 text-signal">· <ShieldX aria-hidden className="size-3.5" /> {view.blockedCount} {view.blockedCount === 1 ? "bloqueado" : "bloqueados"}</span>}
           </h2>
           <Timeline items={view.timeline} agents={view.agents} />
         </section>

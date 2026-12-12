@@ -12,11 +12,11 @@
 
 Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue hablando.
 
-Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero → Ana decide → negociar → verificar). Cada paso se enciende cuando empieza y muestra su resultado al terminar. Si te pierdes, señala el paso encendido; abajo está el detalle.
+Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero → Ana decide → negociar → verificar). Cada paso se enciende cuando empieza, muestra quién participa con el logo de su agente (Claude, Hermes, Muse, LangGraph) y queda marcado al terminar. Si te pierdes, señala el paso encendido; abajo está el detalle.
 
 | Qué pasa en pantalla | Qué decir |
 |---|---|
-| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"💭 … piensa\"). La taquería tiene su propio agente, hecho con LangGraph en Python, y negocia por la misma embajada. Y hay un spammer." |
+| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"El agente de … piensa\"). La taquería tiene su propio agente, hecho con LangGraph en Python, y negocia por la misma embajada. Y hay un spammer." |
 | Ana: "Organiza algo con Luis y Sofi la próxima semana, algo barato." | "Ana solo dice esto." |
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |
