@@ -93,7 +93,7 @@ export default function Home() {
         <h1 className="label-caps text-ink">Embajada</h1>
         <p className="hidden text-sm text-ink-3 md:block">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
       </header>
-      <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 lg:grid-cols-[1fr_minmax(0,680px)_1fr]">
+      <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_minmax(0,680px)_1fr]">
         <Pillar vendor="hermes" side="left" agents={agents} blocked={stopped("hermes")} />
         <section aria-labelledby="embassy-title" className="order-first flex min-h-0 flex-col px-6 pt-8 pb-6 lg:order-none">
           <div className="relative flex flex-col items-center text-center">
@@ -125,7 +125,7 @@ export default function Home() {
             </div>
           </div>
           <NegotiationTable n={view.negotiation} />
-          <div className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className="relative min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_24px)]">
             <Chat items={chat} agents={agents}>
               {pending && <ApprovalCard approval={pending} replay={mode === "replay"} onAnswer={answer} />}
               {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}

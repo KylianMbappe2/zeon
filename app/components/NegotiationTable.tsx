@@ -14,10 +14,10 @@ export function NegotiationTable({ n }: { n: ViewState["negotiation"] }) {
       <h3 id="mesa-title" className="sr-only">
         Mesa de negociación
       </h3>
-      <dl className="flex divide-x divide-line rounded-xl border border-line">
+      <dl className="grid grid-cols-2 rounded-xl border border-line sm:flex sm:divide-x sm:divide-line">
         {cells.map((c) => (
           <div key={c.label} className="px-4 py-2 text-center">
-            <dt className="flex items-center justify-center gap-1 font-mono text-[11px] text-ink-3">
+            <dt className="flex items-center justify-center gap-1 font-mono text-[11px] whitespace-nowrap text-ink-3">
               {c.strong && n.verified && <BadgeCheck aria-hidden className="size-3" />}
               {c.label}
             </dt>
