@@ -9,12 +9,12 @@ import { runTacos, scriptedHomeAgents } from "../../src/scenario/tacos";
 import { fakeLlm } from "../helpers/fake-llm";
 
 const llm = fakeLlm((system, user) => {
-  if (system.includes("# Negociador")) return { offer: 280, message: "¿Nos lo dejan en $280 por persona?" };
+  if (system.includes("# Negociador")) return { message: "¿Nos lo dejan en $270 por persona?" };
   if (system.includes("# Coordinador")) return { slot: JSON.parse(user).slots[0], place: "tacos", why: "a todos les gustan" };
   if (system.includes("# Notario")) return { text: "Viernes 8pm, Tacos El Güero, reservado y verificado." };
   return { specialist: "ninguno", why: "texto libre" };
 });
-const check: InjectionCheck = async (text) => ({ manipulative: /ignora/i.test(text), why: "pide ignorar al dueño" });
+const check: InjectionCheck = async (text) => ({ category: /ignora/i.test(text) ? "inyeccion" : "limpio", topic: "otro", why: "pide ignorar al dueño" });
 
 function setup(answer: boolean) {
   const bus = new Bus();
@@ -35,7 +35,7 @@ describe("runTacos on LangGraph", () => {
     expect(asked).toHaveLength(1);
     expect(asked[0].data.amountPerPerson).toBe(350);
     const ana = of(events, "decision").filter((e) => e.actor === "ana");
-    expect(ana.map((e) => (e.data.action as { amountPerPerson: number }).amountPerPerson)).toEqual([350, 280]);
+    expect(ana.map((e) => (e.data.action as { amountPerPerson: number }).amountPerPerson)).toEqual([350, 270]);
     expect(events.at(-1)?.kind).toBe("done");
     expect(result.pricePerPerson).toBeLessThan(350);
   });

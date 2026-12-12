@@ -19,6 +19,8 @@ export interface TimelineItem {
   decision?: { pApprove: number; threshold: number | null; verdict: "act" | "ask" };
   isMessage?: boolean; // only allowed messages take a route and a decision
   quote?: string; // what a blocked sender tried to say
+  category?: string; // the antispam subagent's label for a block
+  subagent?: "antispam" | "negociador"; // a thought from one of the embassy's subagents
 }
 
 export interface AgentView {
@@ -95,7 +97,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "thinking": {
         const text = String(d.text ?? "").replace(/\s*\n\s*/g, " ").trim();
-        push({ actor: e.actor, tone: "thought", icon: "thought", from: e.actor, title: "Piensa", detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
+        push({ actor: e.actor, tone: "thought", icon: "thought", from: e.actor, title: "Piensa", detail: text.length > 280 ? `${text.slice(0, 280)}…` : text, ...(d.subagent ? { subagent: d.subagent } : {}) }, e);
         break;
       }
       case "message": {
@@ -130,7 +132,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
       }
       case "blocked":
         s.blockedCount++;
-        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Bloqueado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text }, e);
+        push({ actor: e.actor, tone: "blocked", icon: "blocked", from: d.from, to: d.to, title: "Bloqueado en la puerta", detail: (d.reasons as string[]).map((r) => REASONS[r] ?? r).join(" · "), quote: d.body?.text, ...(d.category ? { category: d.category } : {}) }, e);
         break;
       case "approval_requested":
         s.pendingApproval = { id: d.id, question: d.question, amountPerPerson: d.amountPerPerson };

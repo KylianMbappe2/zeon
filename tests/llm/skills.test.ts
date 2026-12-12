@@ -4,10 +4,10 @@ import { loadSkill } from "../../src/llm/skills";
 test("loadSkill devuelve el cuerpo sin frontmatter", () => {
   const body = loadSkill("negociador");
   expect(body.startsWith("---")).toBe(false);
-  expect(body).toContain("nunca reveles tu límite");
+  expect(body).toContain("La oferta ya está decidida");
 });
 
-test.each(["generalista", "portero", "negociador", "coordinador", "notario"])("existe la skill %s", (name) => {
+test.each(["antispam", "negociador", "coordinador", "notario"])("existe la skill %s", (name) => {
   expect(loadSkill(name).length).toBeGreaterThan(50);
 });
 

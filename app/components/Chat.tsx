@@ -36,8 +36,9 @@ export function Chat({ items, agents, children }: { items: TimelineItem[]; agent
               <AppIcon vendor={agents[it.from]?.vendor} size={28} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-ink-3">
-                  <span className="text-ink-2">{who(it.from)}</span>
+                  <span className="text-ink-2">{it.subagent ? `Subagente ${it.subagent}` : who(it.from)}</span>
                   {it.to ? <> → {who(it.to)}</> : it.tone === "thought" && " · piensa"}
+                  {it.specialist && it.specialist !== "ninguno" && ` · generalista → ${it.specialist}`}
                 </p>
                 {it.tone === "thought" ? (
                   <p className="mt-1 text-sm leading-relaxed text-ink-3 italic">{it.detail}</p>

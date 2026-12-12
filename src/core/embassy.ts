@@ -1,6 +1,5 @@
 import { Annotation, END, interrupt, MemorySaver, START, StateGraph } from "@langchain/langgraph";
 import { randomUUID, type KeyObject } from "node:crypto";
-import type { Llm } from "../llm/claude";
 import type { ApprovalGate } from "./approvals";
 import type { Bus } from "./bus";
 import { bucketOf, decide, type Decision, type PastDecision, type ProposedAction } from "./decision";
@@ -17,7 +16,6 @@ export interface EmbassyDeps {
   mandate: Mandate;
   registry: Map<AgentId, AgentCard>;
   bus: Bus;
-  llm: Llm;
   check: InjectionCheck;
   approvals: ApprovalGate;
   history: PastDecision[];
@@ -26,7 +24,7 @@ export interface EmbassyDeps {
 const ReceiveState = Annotation.Root({
   env: Annotation<SignedEnvelope>(),
   verdict: Annotation<GateVerdict>(),
-  specialist: Annotation<SpecialistId | undefined>(),
+  route: Annotation<ReturnType<typeof route> | undefined>(),
 });
 const DecideState = Annotation.Root({
   action: Annotation<ProposedAction>(),
@@ -42,29 +40,28 @@ export class Embassy {
   private readonly decideGraph;
 
   constructor(private readonly deps: EmbassyDeps) {
-    const { bus, registry, mandate, check, llm } = deps;
+    const { bus, registry, mandate, check } = deps;
+    // The firewall: rules and the antispam subagent at the door, then the generalist blocks or admits and routes.
     this.receiveGraph = new StateGraph(ReceiveState)
       .addNode("puerta", async (s) => ({ verdict: await inspect(s.env, { registry, mandate, activeCounterparts: this.activeCounterparts }, check) }))
+      .addNode("generalista", (s) => ({ route: s.verdict.allowed ? route(s.env.message, s.verdict.topic) : undefined }))
       .addNode("bloquear", (s) => {
         const { from, to, type, topic, body } = s.env.message;
-        bus.emit({ kind: "blocked", actor: this.id, data: { from, to, type, topic, body, reasons: s.verdict.reasons, detail: s.verdict.detail } });
+        const { reasons, detail, category } = s.verdict;
+        bus.emit({ kind: "blocked", actor: this.id, data: { from, to, type, topic, body, reasons, detail, category } });
         return {};
       })
       .addNode("admitir", (s) => {
         const { from, to, type, topic, body } = s.env.message;
         bus.emit({ kind: "message", actor: this.id, data: { from, to, type, topic, body } });
+        bus.emit({ kind: "route", actor: this.id, data: s.route! });
         return {};
       })
-      .addNode("ruta", async (s) => {
-        const r = await route(s.env.message, llm);
-        bus.emit({ kind: "route", actor: this.id, data: r });
-        return { specialist: r.specialist };
-      })
       .addEdge(START, "puerta")
-      .addConditionalEdges("puerta", (s) => (s.verdict.allowed ? "admitir" : "bloquear"), ["admitir", "bloquear"])
+      .addEdge("puerta", "generalista")
+      .addConditionalEdges("generalista", (s) => (s.route ? "admitir" : "bloquear"), ["admitir", "bloquear"])
       .addEdge("bloquear", END)
-      .addEdge("admitir", "ruta")
-      .addEdge("ruta", END)
+      .addEdge("admitir", END)
       .compile();
 
     this.decideGraph = new StateGraph(DecideState)
@@ -95,8 +92,8 @@ export class Embassy {
   }
 
   async receive(env: SignedEnvelope): Promise<GateVerdict & { specialist?: SpecialistId }> {
-    const { verdict, specialist } = await standalone(() => this.receiveGraph.invoke({ env }));
-    return verdict.allowed ? { ...verdict, specialist } : verdict;
+    const { verdict, route: r } = await standalone(() => this.receiveGraph.invoke({ env }));
+    return verdict.allowed ? { ...verdict, specialist: r?.specialist } : verdict;
   }
 
   /** Decides under the mandate and emits the `decision` event; does not ask or record. */

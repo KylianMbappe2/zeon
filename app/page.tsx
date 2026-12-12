@@ -13,6 +13,12 @@ import { NegotiationTable } from "./components/NegotiationTable";
 import { Pillar } from "./components/Pillar";
 import { SummaryPanel } from "./components/SummaryPanel";
 
+// Ana's two subagents and the model each runs on (set in src/scenario/build-live.ts).
+const SUBAGENTS = [
+  { id: "antispam", label: "Antispam", model: "Haiku" },
+  { id: "negociador", label: "Negociador", model: "Sonnet" },
+] as const;
+
 export default function Home() {
   const [mode, setMode] = useState<Mode>("live");
   const [events, setEvents] = useState<BusEvent[]>([]);
@@ -79,6 +85,7 @@ export default function Home() {
   const chat = view.timeline.filter((i) => !pillarOf(i) && !(pending && i.icon === "ask" && i.from !== "tu" && i.detail === pending.question));
   const wire = (v: Vendor) => (stopped(v).length ? "h-0.5 bg-signal" : "h-px bg-line-strong");
   const ours = agents.ana?.vendor ?? "claude";
+  const working = running ? view.timeline.at(-1)?.subagent : undefined;
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen">
@@ -103,10 +110,19 @@ export default function Home() {
             <h2 id="embassy-title" className="mt-4 text-lg font-medium">
               Tu embajada
             </h2>
-            <p className="mt-1 flex items-center gap-2 label-caps text-ink-3">
-              <AppIcon vendor={ours} size={14} />
-              {VENDOR_NAME[ours]} · te protege y negocia
-            </p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <p className="flex items-center gap-2 label-caps text-ink-3">
+                <AppIcon vendor={ours} size={14} />
+                Firewall generalista · {VENDOR_NAME[ours]}
+              </p>
+              <ul aria-label="Subagentes" className="flex gap-1.5">
+                {SUBAGENTS.map((a) => (
+                  <li key={a.id} className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${working === a.id ? "border-ink text-ink" : "border-line text-ink-3"}`}>
+                    {a.label} · {a.model}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
           <NegotiationTable n={view.negotiation} />
           <div className="min-h-0 flex-1 overflow-y-auto">

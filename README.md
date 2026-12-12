@@ -80,10 +80,10 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 ```
 
 1. Cada persona tiene un **agente de casa** y una **Embajada**. La Embajada firma lo que envía (ed25519) y comparte solo horarios libres.
-2. El **portero** revisa lo que entra: firma, contacto, datos de pago y manipulación.
-3. El **generalista** enruta por tipo de mensaje; usa el modelo solo si eso no basta. Si no hay especialista, no improvisa.
-4. Los **especialistas** hacen el trabajo: coordinador, negociador, verificador y notario.
-5. Las salidas del modelo se validan y tienen un respaldo determinista. Si el portero no puede revisar un texto, lo bloquea.
+2. El **firewall** revisa lo que entra. Primero, reglas en código: firma, contacto y datos de pago. Después, el **subagente antispam** (Claude Haiku) lee el texto libre y lo etiqueta: limpio, spam, phishing, suplantación o inyección, y de qué trata. Es lo único que lee el texto de otro agente: no tiene herramientas y solo responde con etiquetas (patrón *dual LLM*, [arXiv 2506.08837](https://arxiv.org/abs/2506.08837)). Si no puede revisar un texto, lo bloquea.
+3. El **generalista** del firewall decide en código, sin leer el texto: bloquea, o admite y enruta por tipo de mensaje o por el tema que dio el antispam. Si no hay especialista, no improvisa.
+4. Los **especialistas** hacen el trabajo: coordinador, **subagente negociador**, verificador y notario. En el negociador, el código decide cuánto ofrecer (90 % de tu límite, luego 95 %) y Claude solo redacta el mensaje; nunca ve tu límite (patrón OG-Narrator, [ACL 2024](https://arxiv.org/abs/2402.15813)).
+5. Las salidas del modelo se validan y tienen un respaldo determinista.
 6. La **decisión** compara la probabilidad de que digas que sí con un umbral. Si la supera, actúa; si no, pregunta.
 7. El umbral sube con el riesgo: aceptar fecha 70 %, reservar 85 %, anticipo 95 %.
 8. Pagar o compartir datos de pago **siempre** pregunta.
@@ -94,7 +94,7 @@ Agente de casa (Claude / Hermes / Muse)  ⇄  Embajada de su dueño  ⇄  otras 
 
 | Carpeta | Contenido |
 |---|---|
-| `src/core/` | Portero, generalista, especialistas, decisión y bus |
+| `src/core/` | Firewall (reglas, antispam y generalista), especialistas, decisión y bus |
 | `src/adapters/` | Agentes de casa: Claude, Hermes, Muse y guionado |
 | `src/scenario/` | El guion "tacos" (grafo de LangGraph) y la taquería |
 | `agents/taqueria/` | El agente de la taquería: LangGraph en Python |
@@ -152,23 +152,23 @@ graph TD;
 	classDef last fill:#bfb6fc;
 ```
 
-Lo que hace cada embajada con un mensaje que entra (se bloquea o se admite y se enruta):
+Lo que hace el firewall de cada embajada con un mensaje que entra (las reglas y el subagente antispam en la puerta; el generalista lo bloquea, o lo admite y lo enruta):
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'linear'}}}%%
 graph TD;
 	__start__([<p>__start__</p>]):::first
 	puerta(puerta)
+	generalista(generalista)
 	bloquear(bloquear)
 	admitir(admitir)
-	ruta(ruta)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> puerta;
-	admitir --> ruta;
+	admitir --> __end__;
 	bloquear --> __end__;
-	ruta --> __end__;
-	puerta -.-> admitir;
-	puerta -.-> bloquear;
+	puerta --> generalista;
+	generalista -.-> admitir;
+	generalista -.-> bloquear;
 	classDef default fill:#f2f0ff,line-height:1.2;
 	classDef first fill-opacity:0;
 	classDef last fill:#bfb6fc;
@@ -229,10 +229,9 @@ Las instrucciones de los especialistas son [Agent Skills](https://agentskills.io
 
 | Skill | Qué hace |
 |---|---|
-| `skills/portero` | Detecta intentos de manipulación |
-| `skills/generalista` | Elige qué especialista atiende un mensaje |
+| `skills/antispam` | Etiqueta el texto de otro agente: spam, phishing, suplantación, inyección o limpio |
 | `skills/coordinador` | Encuentra horario y lugar para el grupo |
-| `skills/negociador` | Contraoferta sin revelar tu límite |
+| `skills/negociador` | Redacta la contraoferta que el código ya decidió; nunca ve tu límite |
 | `skills/notario` | Resume lo que pasó en una línea |
 
 El mismo formato sirve en Claude, Muse o Hermes. El verificador no tiene skill: es código determinista.

@@ -31,6 +31,7 @@ export function Pillar({ vendor, side, agents, blocked }: { vendor: Vendor; side
               <p className="label-caps flex items-center gap-2 text-signal">
                 <ShieldX aria-hidden className="size-3.5" /> Bloqueado en la puerta
               </p>
+              {it.category && <p className="mt-1 font-mono text-[11px] text-ink-3">Subagente antispam: {it.category}</p>}
               {it.quote && <p className="mt-3 text-sm leading-relaxed text-ink-3 italic">“{it.quote}”</p>}
               <p className="mt-3 text-xs leading-relaxed text-signal">{it.detail}</p>
             </article>

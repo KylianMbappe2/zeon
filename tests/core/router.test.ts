@@ -1,34 +1,34 @@
 import { describe, expect, test } from "vitest";
 import { route } from "../../src/core/router";
 import type { EnvoyMessage } from "../../src/core/protocol";
-import { fakeLlm } from "../helpers/fake-llm";
 
 const msg = (type: EnvoyMessage["type"], topic: EnvoyMessage["topic"], body: EnvoyMessage["body"] = {}): EnvoyMessage => ({
   id: "m", from: "x", to: "ana", taskId: "t", type, topic, body, sentAt: "2026-12-14T10:00:00.000Z",
 });
-const mustNotCall = fakeLlm(() => {
-  throw new Error("el modelo no debía llamarse");
-});
 
-describe("route", () => {
-  test("schedule ⇒ coordinador sin modelo", async () => {
-    expect(await route(msg("request", "schedule"), mustNotCall)).toMatchObject({ specialist: "coordinador", byModel: false });
+describe("route: el generalista reparte en código, sin leer el texto", () => {
+  test("schedule ⇒ coordinador", () => {
+    expect(route(msg("request", "schedule"))).toMatchObject({ specialist: "coordinador" });
   });
 
-  test.each(["request", "propose", "counter"] as const)("reservation + %s ⇒ negociador sin modelo", async (type) => {
-    expect(await route(msg(type, "reservation"), mustNotCall)).toMatchObject({ specialist: "negociador", byModel: false });
+  test.each(["request", "propose", "counter"] as const)("reservation + %s ⇒ negociador", (type) => {
+    expect(route(msg(type, "reservation"))).toMatchObject({ specialist: "negociador" });
   });
 
-  test("reservation + accept ⇒ verificador sin modelo", async () => {
-    expect(await route(msg("accept", "reservation"), mustNotCall)).toMatchObject({ specialist: "verificador", byModel: false });
+  test("reservation + accept ⇒ verificador", () => {
+    expect(route(msg("accept", "reservation"))).toMatchObject({ specialist: "verificador" });
   });
 
-  test("texto libre lo decide el modelo", async () => {
-    const llm = fakeLlm(() => ({ specialist: "ninguno", why: "no es una tarea conocida" }));
-    expect(await route(msg("info", "other", { text: "¿quieres un seguro?" }), llm)).toMatchObject({ specialist: "ninguno", byModel: true });
+  test.each([
+    ["precio", "negociador"],
+    ["horario", "coordinador"],
+    ["verificacion", "verificador"],
+    ["otro", "ninguno"],
+  ] as const)("texto libre con tema %s del antispam ⇒ %s", (topic, specialist) => {
+    expect(route(msg("info", "other", { text: "…" }), topic)).toMatchObject({ specialist });
   });
 
-  test("si el modelo falla ⇒ ninguno", async () => {
-    expect((await route(msg("info", "payment", { text: "x" }), mustNotCall)).specialist).toBe("ninguno");
+  test("sin tema ⇒ ninguno: no improvisa", () => {
+    expect(route(msg("info", "payment")).specialist).toBe("ninguno");
   });
 });

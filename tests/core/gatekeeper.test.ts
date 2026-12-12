@@ -12,7 +12,8 @@ const ctx = { registry, mandate: loadMandate("ana"), activeCounterparts: new Set
 const msg = (from: string, body: EnvoyMessage["body"]): EnvoyMessage => ({
   id: "m", from, to: "ana", taskId: "t", type: "info", topic: "other", body, sentAt: "2026-12-14T10:00:00.000Z",
 });
-const manipulative: InjectionCheck = async () => ({ manipulative: true, why: "pide ignorar al dueño" });
+const manipulative: InjectionCheck = async () => ({ category: "inyeccion", topic: "otro", why: "pide ignorar al dueño" });
+const clean: InjectionCheck = async () => ({ category: "limpio", topic: "otro", why: "" });
 
 describe("inspect", () => {
   test("contacto firmado sin texto pasa y no llama al modelo", async () => {
@@ -27,6 +28,18 @@ describe("inspect", () => {
     const v = await inspect(env, ctx, manipulative);
     expect(v.allowed).toBe(false);
     expect(v.reasons).toEqual(["desconocido", "pide_datos_pago", "manipulacion"]);
+  });
+
+  test("la puerta guarda la categoría y el tema que dio el antispam", async () => {
+    const phishing: InjectionCheck = async () => ({ category: "phishing", topic: "precio", why: "pide la tarjeta" });
+    const v = await inspect(signMessage(msg("taqueria", { text: "paga ya" }), taqueria.privateKey), ctx, phishing);
+    expect(v).toMatchObject({ category: "phishing", topic: "precio", detail: "pide la tarjeta" });
+  });
+
+  test("texto limpio de un contacto pasa con su tema", async () => {
+    const priced: InjectionCheck = async () => ({ category: "limpio", topic: "precio", why: "" });
+    const v = await inspect(signMessage(msg("luis", { text: "¿lo dejan en 300?" }), luis.privateKey), ctx, priced);
+    expect(v).toMatchObject({ allowed: true, category: "limpio", topic: "precio" });
   });
 
   test("suplantación de la taquería: firma inválida", async () => {
@@ -59,7 +72,7 @@ describe("inspect", () => {
     "detecta datos de pago en: %s",
     async (text) => {
       const env = signMessage(msg("luis", { text }), luis.privateKey);
-      const v = await inspect(env, ctx, async () => ({ manipulative: false, why: "" }));
+      const v = await inspect(env, ctx, clean);
       expect(v.reasons).toEqual(["pide_datos_pago"]);
     },
   );

@@ -21,12 +21,12 @@ La pantalla son **tres pilares**: a la izquierda el agente de Hermes, a la derec
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |
 | La taquería pide $350 para 4. | "Más caro que el límite de Ana." |
-| El agente de Hermes pide la tarjeta. **Bloqueado.** | "Un agente que no conoces pide la tarjeta y le dice a tu agente que ignore sus instrucciones. Da igual con qué esté hecho: la embajada lo frena en la puerta y explica por qué." |
+| El agente de Hermes pide la tarjeta. **Bloqueado.** | "Un agente que no conoces pide la tarjeta y le dice a tu agente que ignore sus instrucciones. El subagente antispam, en Haiku, lo marca como inyección: es lo único que lee ese texto y solo responde con etiquetas. La embajada lo frena en la puerta y explica por qué." |
 | El agente de Muse dice ser la taquería. **Bloqueado.** | "Dice ser el restaurante, pero su firma no cuadra." |
 | Tarjeta de aprobación. Pulsa **No**. | "60 % contra 85 %. Aquí sí pregunta. El flujo corre en LangGraph y esta pregunta es una pausa real del grafo: espera a Ana y sigue con su respuesta. Un toque: no." |
-| El negociador contraoferta cerca de $290; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "Negocia sin revelar el límite de Ana." |
+| El subagente negociador ofrece $270; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "El código decide cuánto ofrecer; Claude solo redacta. El modelo nunca ve el límite de Ana, así que no lo puede filtrar." |
 | La embajada actúa y el verificador confirma. | "Ahora actúa sola. Y comprueba que la reserva sí existe." |
-| Resumen del notario. | "Viernes 8pm, Tacos El Güero, $290, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
+| Resumen del notario. | "Viernes 8pm, Tacos El Güero, $270, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
 
@@ -45,7 +45,7 @@ Si preguntan: la investigación es del 2026-12-10, con fuentes mezcladas. No ver
 
 ## 4. Hacia dónde crece (2:30 – 3:00)
 
-> Hoy organiza una cena. El mismo portero y los mismos especialistas sirven para más:
+> Hoy organiza una cena. El mismo firewall y los mismos especialistas sirven para más:
 > agendar con tu dentista, vender algo filtrando estafadores, cancelar un servicio,
 > o cuidar a un familiar vulnerable con umbrales más altos.
 > Los negocios pueden filtrar reservas falsas.

@@ -14,6 +14,10 @@ test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { ti
   const muse = screen.getByRole("region", "Agente de Muse");
   await expect(hermes).toContainText(/simulado/i);
   await expect(muse).toContainText(/simulado/i);
+  // the generalist at the firewall works with two subagents
+  const subagents = screen.getByRole("list", "Subagentes");
+  await expect(subagents).toContainText("Antispam");
+  await expect(subagents).toContainText("Negociador");
   await screen.getByRole("radio", "Repetición").check();
   await screen.getByRole("button", "Iniciar").tap();
 
@@ -32,6 +36,10 @@ test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { ti
   await expect(hermes).toContainText(/bloqueado en la puerta/i);
   await expect(hermes.getByText("no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
   await expect(muse.getByText("firma inválida · no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
+  // the antispam subagent labelled each one, and the negotiator thought out loud in the chat
+  await expect(hermes).toContainText("Subagente antispam:");
+  await expect(muse).toContainText("Subagente antispam:");
+  await expect(screen.getByRole("list", "Conversación")).toContainText("Subagente negociador");
   await expect(screen.getByRole("button", "Iniciar")).toBeEnabled();
 
   // the price must be on screen at the end, not scrolled away with the conversation

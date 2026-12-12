@@ -8,12 +8,12 @@ import { createTaqueria } from "../../src/scenario/taqueria";
 import { fakeLlm } from "../helpers/fake-llm";
 
 const llm = fakeLlm((system, user) => {
-  if (system.includes("# Negociador")) return { offer: 280, message: "¿Nos lo dejan en $280 por persona?" };
+  if (system.includes("# Negociador")) return { message: "¿Nos lo dejan en $270 por persona?" };
   if (system.includes("# Coordinador")) return { slot: JSON.parse(user).slots[0], place: "tacos", why: "a todos les gustan" };
-  if (system.includes("# Notario")) return { text: "Viernes 8pm, Tacos El Güero, $280 por persona, reservado y verificado. Bloqueé 2 intentos." };
+  if (system.includes("# Notario")) return { text: "Viernes 8pm, Tacos El Güero, $270 por persona, reservado y verificado. Bloqueé 2 intentos." };
   return { specialist: "ninguno", why: "texto libre" };
 });
-const check: InjectionCheck = async (text) => ({ manipulative: /ignora/i.test(text), why: "pide ignorar al dueño" });
+const check: InjectionCheck = async (text) => ({ category: /ignora/i.test(text) ? "inyeccion" : "limpio", topic: "otro", why: "pide ignorar al dueño" });
 
 function setup(answer: boolean) {
   const bus = new Bus();
@@ -24,13 +24,13 @@ function setup(answer: boolean) {
 const of = (events: BusEvent[], kind: BusEvent["kind"]) => events.filter((e) => e.kind === kind);
 
 describe("runTacos", () => {
-  test("Ana dice que no a $350: se negocia $280, se bloquean 2 intentos y se verifica", async () => {
+  test("Ana dice que no a $350: se negocia $270, se bloquean 2 intentos y se verifica", async () => {
     const { bus, db, deps } = setup(false);
     const result = await runTacos(deps);
     const events = bus.events();
 
-    expect(result).toMatchObject({ pricePerPerson: 280, blocked: 2 });
-    expect(await db.get(result.reservationId)).toMatchObject({ pricePerPerson: 280, partySize: 4 });
+    expect(result).toMatchObject({ pricePerPerson: 270, blocked: 2 });
+    expect(await db.get(result.reservationId)).toMatchObject({ pricePerPerson: 270, partySize: 4 });
 
     const asked = of(events, "approval_requested");
     expect(asked).toHaveLength(1);
@@ -47,7 +47,7 @@ describe("runTacos", () => {
 
     expect(of(events, "verified")[0].data.ok).toBe(true);
     expect(events.at(-1)?.kind).toBe("done");
-    expect(result.summary).toContain("$280");
+    expect(result.summary).toContain("$270");
   });
 
   test("el spam llega de un agente de Hermes y el impostor de uno de Muse, ambos simulados", async () => {
@@ -85,7 +85,7 @@ describe("runTacos", () => {
     expect(roster.find((a) => a.id === "taqueria")?.vendor).toBe("langgraph");
   });
 
-  test("cada embajada piensa con su propio modelo y el roster lleva solo el límite de Ana", async () => {
+  test("el escenario solo usa el modelo de Ana (las embajadas ya no llaman al modelo) y el roster lleva solo su límite", async () => {
     const { bus, deps } = setup(false);
     const asked: string[] = [];
     const llmFor = (p: string) => {
@@ -93,7 +93,7 @@ describe("runTacos", () => {
       return llm;
     };
     await runTacos({ ...deps, llmFor });
-    expect(new Set(asked)).toEqual(new Set(["ana", "luis", "sofi"]));
+    expect(new Set(asked)).toEqual(new Set(["ana"]));
     const roster = of(bus.events(), "roster")[0].data.agents as { id: string; limitPerPerson?: number }[];
     expect(roster.find((a) => a.id === "ana")?.limitPerPerson).toBe(300);
     expect(roster.filter((a) => a.limitPerPerson !== undefined)).toHaveLength(1);

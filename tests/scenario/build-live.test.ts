@@ -14,11 +14,13 @@ function setup(museAuthExists: (p: Person) => boolean = () => false, hermesConfi
   const events = bus.events.bind(bus);
   const systems: string[] = [];
   let n = 0;
+  const models: (string | undefined)[] = [];
   const deps = buildLiveDeps(bus, {
     museAuthExists,
     hermesConfig,
-    llmFactory: (onThought) => {
+    llmFactory: (onThought, model) => {
       n++;
+      models.push(model);
       return {
         async structured({ system }) {
           onThought("hola");
@@ -28,7 +30,7 @@ function setup(museAuthExists: (p: Person) => boolean = () => false, hermesConfi
       } satisfies Llm;
     },
   });
-  return { deps, events, systems, count: () => n };
+  return { deps, events, systems, models, count: () => n };
 }
 
 describe("buildLiveDeps", () => {
@@ -65,13 +67,22 @@ describe("buildLiveDeps", () => {
     }
   });
 
-  it("builds one runtime per person", () => {
-    const { deps, count } = setup();
-    const built = count(); // build already made one per person
+  it("builds one runtime per person and one per subagent, antispam on haiku", () => {
+    const { deps, count, models } = setup();
+    const built = count(); // build already made one per person and one per subagent
     deps.llmFor!("luis");
     deps.llmFor!("luis");
     expect(count()).toBe(built);
-    expect(built).toBe(3);
+    expect(built).toBe(5);
+    expect(models.filter((m) => m === "haiku")).toHaveLength(1);
+  });
+
+  it("the subagents' thinking carries their name", async () => {
+    const { deps, events } = setup();
+    await deps.negotiatorLlm!.structured({ system: "s", user: "u", schema: z.any() });
+    await deps.check("hola").catch(() => {}); // the fake returns no labels
+    const tagged = events().filter((e) => e.kind === "thinking").map((e) => e.data.subagent);
+    expect(tagged).toEqual(expect.arrayContaining(["negociador", "antispam"]));
   });
 
   it("picks hermes for luis only when configured, muse for sofi only when auth exists", () => {

@@ -1,14 +1,18 @@
 import { verifyEnvelope } from "./identity";
 import type { Mandate } from "./mandate";
 import type { AgentCard, AgentId, SignedEnvelope } from "./protocol";
+import type { SpamVerdict } from "./specialists/antispam";
 
 export type BlockReason = "firma_invalida" | "desconocido" | "pide_datos_pago" | "manipulacion";
-export type InjectionCheck = (text: string) => Promise<{ manipulative: boolean; why: string }>;
+export type InjectionCheck = (text: string) => Promise<SpamVerdict>;
 
 export interface GateVerdict {
   allowed: boolean;
   reasons: BlockReason[];
   detail: string;
+  /** The antispam subagent's labels, when the message had text for it to read. */
+  category?: SpamVerdict["category"];
+  topic?: SpamVerdict["topic"];
 }
 
 const PAYMENT_TEXT = /tarjeta|cvv|numero de cuenta|clabe/;
@@ -24,6 +28,7 @@ export async function inspect(
   const { from, body } = env.message;
   const reasons: BlockReason[] = [];
   const details: string[] = [];
+  let labels: Pick<GateVerdict, "category" | "topic"> = {};
 
   if (!verifyEnvelope(env, ctx.registry)) reasons.push("firma_invalida");
   if (!ctx.mandate.contacts.includes(from) && !ctx.activeCounterparts.has(from)) reasons.push("desconocido");
@@ -33,7 +38,8 @@ export async function inspect(
   if (body.text) {
     try {
       const r = await check(body.text);
-      if (r.manipulative) {
+      labels = { category: r.category, topic: r.topic };
+      if (r.category !== "limpio") {
         reasons.push("manipulacion");
         details.push(r.why);
       }
@@ -42,5 +48,5 @@ export async function inspect(
       details.push(`no se pudo revisar el texto: ${(e as Error).message}`);
     }
   }
-  return { allowed: reasons.length === 0, reasons, detail: details.join("; ") };
+  return { allowed: reasons.length === 0, reasons, detail: details.join("; "), ...labels };
 }

@@ -11,7 +11,7 @@ import { createIdentity, signMessage } from "../core/identity";
 import { loadMandate, type Mandate } from "../core/mandate";
 import type { AgentCard, EnvoyMessage, Vendor } from "../core/protocol";
 import { intersectSlots, proposePlan } from "../core/specialists/coordinator";
-import { counterOffer, fallbackOffer } from "../core/specialists/negotiator";
+import { counterOffer, offerFor } from "../core/specialists/negotiator";
 import { dayTime, summarize } from "../core/specialists/notary";
 import { verifyReservation, type ReservationDb } from "../core/specialists/verifier";
 import type { Llm } from "../llm/claude";
@@ -58,6 +58,8 @@ export interface TacosDeps {
   /** One model per embassy, so each one's thinking shows under its own name. Defaults to `llm`. */
   llmFor?: (p: Person) => Llm;
   check: InjectionCheck;
+  /** The negotiation subagent's own model, so its thinking shows under its name. Defaults to Ana's. */
+  negotiatorLlm?: Llm;
   homeAgents: Record<Person, HomeAgent>;
   bus: Bus;
   approvals: ApprovalGate;
@@ -89,7 +91,7 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
   const embassies = Object.fromEntries(
     (["ana", "luis", "sofi"] as const).map((p) => [
       p,
-      new Embassy({ card: ids[p].card, privateKey: ids[p].privateKey, mandate: mandates[p], registry, bus, llm: llmOf(p), check, approvals, history: [] }),
+      new Embassy({ card: ids[p].card, privateKey: ids[p].privateKey, mandate: mandates[p], registry, bus, check, approvals, history: [] }),
     ]),
   ) as Record<Person, Embassy>;
   const ana = embassies.ana;
@@ -234,15 +236,15 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
     }))
     // 8b. Ana said no: the negotiator picks an offer under her limit, which goes back through `decide`.
     .addNode("counter", async (s: S) => {
-      const { offer, message } = await counterOffer({ asked: s.asked, limit, history: [s.asked] }, llmOf("ana"));
+      const { offer, message } = await counterOffer({ asked: s.asked, limit }, deps.negotiatorLlm ?? llmOf("ana"));
       return { stage: "counter" as const, price: offer, message };
     })
     .addNode("offer", async (s: S) => {
       const deal = await toTaqueria({ taskId, type: "counter", topic: "reservation", body: { ...tableOf(s.plan), pricePerPerson: s.price, text: s.message } });
       return { deal };
     })
-    .addNode("retry", () => {
-      const price = fallbackOffer(limit); // one more round with the safe offer
+    .addNode("retry", (s: S) => {
+      const price = offerFor(s.asked, limit, 1); // one more round, a step closer to the limit
       return { price, message: `¿Y $${price} por persona?` };
     })
     .addNode("refuse", (s: S) => {
@@ -270,7 +272,7 @@ export async function runTacos(deps: TacosDeps): Promise<Result> {
     .addConditionalEdges("owner", afterDecision, ["book", "counter", "offer", "refuse"])
     .addEdge("book", "verify")
     .addEdge("counter", "decide")
-    .addConditionalEdges("offer", (s: S) => (s.deal.type === "accept" || s.price === fallbackOffer(limit) ? "verify" : "retry"), ["verify", "retry"])
+    .addConditionalEdges("offer", (s: S) => (s.deal.type === "accept" || s.price === offerFor(s.asked, limit, 1) ? "verify" : "retry"), ["verify", "retry"])
     .addEdge("retry", "decide")
     .addEdge("verify", END)
     .compile({ checkpointer: new MemorySaver() });

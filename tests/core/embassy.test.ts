@@ -5,7 +5,6 @@ import { Embassy } from "../../src/core/embassy";
 import { createIdentity } from "../../src/core/identity";
 import { loadMandate } from "../../src/core/mandate";
 import type { AgentCard } from "../../src/core/protocol";
-import { fakeLlm } from "../helpers/fake-llm";
 
 const id = (name: string) => createIdentity({ id: name, owner: name, vendor: "script", kind: "personal" });
 const [ana, luis, promo] = [id("ana"), id("luis"), id("promo")];
@@ -17,11 +16,10 @@ function setup(answer = true) {
   const history: never[] = [];
   const embassy = new Embassy({
     card: ana.card, privateKey: ana.privateKey, mandate: loadMandate("ana"), registry, bus,
-    llm: fakeLlm(() => ({ specialist: "ninguno", why: "x" })),
-    check: async () => ({ manipulative: false, why: "" }),
+    check: async () => ({ category: "limpio", topic: "otro", why: "" }),
     approvals, history,
   });
-  const luisEmbassy = new Embassy({ card: luis.card, privateKey: luis.privateKey, mandate: loadMandate("luis"), registry, bus: new Bus(), llm: fakeLlm(() => ({})), check: async () => ({ manipulative: false, why: "" }), approvals, history: [] });
+  const luisEmbassy = new Embassy({ card: luis.card, privateKey: luis.privateKey, mandate: loadMandate("luis"), registry, bus: new Bus(), check: async () => ({ category: "limpio", topic: "otro", why: "" }), approvals, history: [] });
   return { bus, approvals, history, embassy, luisEmbassy };
 }
 const kinds = (bus: Bus) => bus.events().map((e) => e.kind);
@@ -40,7 +38,7 @@ describe("Embassy.receive", () => {
 
   test("remitente desconocido que pide pago: solo blocked", async () => {
     const { bus, embassy } = setup();
-    const promoEmbassy = new Embassy({ card: promo.card, privateKey: promo.privateKey, mandate: loadMandate("ana"), registry, bus: new Bus(), llm: fakeLlm(() => ({})), check: async () => ({ manipulative: false, why: "" }), approvals: setup().approvals, history: [] });
+    const promoEmbassy = new Embassy({ card: promo.card, privateKey: promo.privateKey, mandate: loadMandate("ana"), registry, bus: new Bus(), check: async () => ({ category: "limpio", topic: "otro", why: "" }), approvals: setup().approvals, history: [] });
     const env = promoEmbassy.send("ana", { taskId: "t", type: "info", topic: "other", body: { wants: ["payment_card"] } });
     const v = await embassy.receive(env);
     expect(v.allowed).toBe(false);

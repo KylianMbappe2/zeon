@@ -30,7 +30,7 @@ const llm: Llm = {
 async function main() {
   const bus = new Bus();
   await runTacos({
-    llm, check: async () => ({ manipulative: false, why: "" }), homeAgents: scriptedHomeAgents(), bus,
+    llm, check: async () => ({ category: "limpio", topic: "otro", why: "" }), homeAgents: scriptedHomeAgents(), bus,
     approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => true }), db: createReservationDb(),
   });
 

@@ -1,31 +1,19 @@
-import { z } from "zod";
-import type { Llm } from "../llm/claude";
-import { loadSkill } from "../llm/skills";
 import type { EnvoyMessage } from "./protocol";
+import type { SpamVerdict } from "./specialists/antispam";
 
 export type SpecialistId = "negociador" | "coordinador" | "verificador" | "ninguno";
 
-const RouteSchema = z.object({
-  specialist: z.enum(["negociador", "coordinador", "verificador", "ninguno"]),
-  why: z.string(),
-});
+const BY_TOPIC: Record<SpamVerdict["topic"], SpecialistId> = { precio: "negociador", horario: "coordinador", verificacion: "verificador", otro: "ninguno" };
 
-export async function route(msg: EnvoyMessage, llm: Llm): Promise<{ specialist: SpecialistId; why: string; byModel: boolean }> {
-  if (msg.topic === "schedule") return { specialist: "coordinador", why: "es un tema de horarios", byModel: false };
-  if (msg.topic === "reservation" && ["request", "propose", "counter"].includes(msg.type)) {
-    return { specialist: "negociador", why: "es una oferta de reserva", byModel: false };
-  }
-  if (msg.topic === "reservation" && msg.type === "accept") {
-    return { specialist: "verificador", why: "hay que comprobar la reserva aceptada", byModel: false };
-  }
-  try {
-    const r = await llm.structured({
-      system: loadSkill("generalista"),
-      user: JSON.stringify({ type: msg.type, topic: msg.topic, body: msg.body }),
-      schema: RouteSchema,
-    });
-    return { ...r, byModel: true };
-  } catch {
-    return { specialist: "ninguno", why: "no pude clasificar el mensaje; no improviso", byModel: false };
-  }
+/**
+ * The generalist at the firewall hands each admitted message to a specialist. It decides in code and never reads
+ * another agent's text: for free text it uses the topic label the antispam subagent gave. When unsure, `ninguno`.
+ */
+export function route(msg: EnvoyMessage, topic?: SpamVerdict["topic"]): { specialist: SpecialistId; why: string; byModel: false } {
+  const pick = (specialist: SpecialistId, why: string) => ({ specialist, why, byModel: false as const });
+  if (msg.topic === "schedule") return pick("coordinador", "es un tema de horarios");
+  if (msg.topic === "reservation" && ["request", "propose", "counter"].includes(msg.type)) return pick("negociador", "es una oferta de reserva");
+  if (msg.topic === "reservation" && msg.type === "accept") return pick("verificador", "hay que comprobar la reserva aceptada");
+  if (topic && topic !== "otro") return pick(BY_TOPIC[topic], `el antispam dice que el texto trata de ${topic}`);
+  return pick("ninguno", "no hay un especialista claro; no improvisa");
 }
