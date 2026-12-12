@@ -344,7 +344,7 @@ zeon/
 
 ### Task 13: Prueba de humo de punta a punta (skill `e2e`)
 
-- [ ] **Step 1:** Cargar la skill `e2e` del Escritorio (`jonathan/Desktop:e2e`; por `CLAUDE.md`, también `/Users/jonathan/.agents/skills/e2e/SKILL.md`) y configurar `e2e.config.ts` con el motor de navegador, arrancando `pnpm dev`.
+- [ ] **Step 1:** Cargar la skill `e2e` del Escritorio (por `CLAUDE.md`, la del usuario) y configurar `e2e.config.ts` con el motor de navegador, arrancando `pnpm dev`.
 - [ ] **Step 2:** Caso **E2E-01 (modo repetición):** abrir la página, elegir Repetición, Iniciar ⇒ aparecen 5 tarjetas de agente, 2 bloqueos con razones, una aprobación de $350 y un resumen que contiene "$280" y "verificado".
 - [ ] **Step 3:** Correr y reportar el caso como aprobado, fallido o bloqueado, con evidencia. Commit `test(e2e): replay smoke`.
 
