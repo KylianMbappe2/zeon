@@ -22,7 +22,16 @@
 
 # misc
 .DS_Store
+
+# keys and logins: never in the repo
 *.pem
+*.key
+*.p12
+credentials*.json
+muse-*.json
+
+# personal agent settings
+.claude/
 
 # debug
 npm-debug.log*
@@ -48,3 +57,4 @@ recordings/last-*.json
 # agents/taqueria (uv)
 .venv/
 __pycache__/
+.pytest_cache/
