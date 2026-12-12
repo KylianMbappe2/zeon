@@ -17,7 +17,7 @@ export function createHermesAgent(opts: { id: AgentId; provider: string; model: 
     vendor: "hermes",
     ask(prompt) {
       return new Promise<string>((resolve, reject) => {
-        const child = spawn(
+        const child = spawn(/*turbopackIgnore: true*/
           opts.bin ?? "hermes",
           ["chat", "--query-file", "-", "--format", "stream-json", "--safe-mode", "--ignore-rules", "--max-turns", "1", "--provider", opts.provider, "--model", opts.model, "-t", TOOLSETS],
           { stdio: ["pipe", "pipe", "pipe"], detached: true, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !PAID_API_ENV.includes(k))) as NodeJS.ProcessEnv },

@@ -33,7 +33,7 @@ export function createClaudeCodeLlm(opts: ClaudeCodeOptions = {}): Llm {
         // Anything that could route the call to a paid API or another provider.
         for (const k of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"]) delete env[k];
         const { $schema: _omit, ...jsonSchema } = z.toJSONSchema(schema); // the CLI cannot resolve the $schema URL
-        const child = spawn(
+        const child = spawn(/*turbopackIgnore: true*/
           opts.command ?? "claude",
           [
             ...(opts.args ?? []),
