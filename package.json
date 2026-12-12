@@ -6,7 +6,7 @@
     "dev": "next dev -H 127.0.0.1",
     "taqueria": "uv run --project agents/taqueria python agents/taqueria/server.py",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "test": "vitest run --exclude \"tests/db/**\" --exclude \".claude/**\"",
     "test:db": "vitest run tests/db",

@@ -41,7 +41,7 @@ mkdir -p ~/.config/zeon
 MUSE_AUTH_PATH=~/.config/zeon/muse-sofi.json muse login
 ```
 
-Sin credenciales, la corrida en vivo funciona igual. Cada agente cae a su respaldo determinista. Postgres sí hace falta.
+Sin credenciales, la corrida en vivo también termina: cada agente cae a su respaldo determinista. Sin `claude`, el antispam no puede leer los mensajes y la puerta bloquea todo texto que no pudo revisar. Postgres sí hace falta. Para ver la demo completa sin cuenta ni Docker, usa **Repetición**.
 
 ### Arrancar
 
