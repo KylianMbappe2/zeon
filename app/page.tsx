@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BusEvent } from "@/src/core/bus";
 import { reduceEvents } from "@/src/view/view-state";
-import { AgentCard } from "./components/AgentCard";
+import { AgentNetwork } from "./components/AgentNetwork";
 import { ApprovalCard } from "./components/ApprovalCard";
 import { Controls, type Mode } from "./components/Controls";
 import { NegotiationTable } from "./components/NegotiationTable";
 import { SummaryPanel } from "./components/SummaryPanel";
 import { Timeline } from "./components/Timeline";
 import { Workflow } from "./components/Workflow";
-import { ShieldX } from "lucide-react";
+import { Landmark, ShieldX } from "lucide-react";
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("live");
@@ -57,13 +57,17 @@ export default function Home() {
     if (!res.ok) setNotice("No se pudo enviar tu respuesta; la embajada lo tomará como un no.");
   }
 
-  const agents = Object.entries(view.agents);
   return (
     <main className="mx-auto flex min-h-screen max-w-[1600px] flex-col px-6 lg:h-screen lg:px-10">
       <header className="flex flex-wrap items-center justify-between gap-6 border-b border-line py-6">
-        <div>
+        <div className="flex items-center gap-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong bg-surface">
+            <Landmark aria-hidden className="size-5" />
+          </span>
+          <div>
           <h1 className="text-2xl font-medium tracking-[0.32em] uppercase">Embajada</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-3">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-3">La barrera neutral que te protege y negocia por ti, uses el agente que uses.</p>
+          </div>
         </div>
         <Controls mode={mode} running={running} onMode={setMode} onStart={start} />
       </header>
@@ -75,20 +79,12 @@ export default function Home() {
       <div className="shrink-0 border-b border-line py-4">
         <Workflow steps={view.steps} agents={view.agents} />
       </div>
-      <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[260px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
+      <div className="grid min-h-0 flex-1 grid-rows-[auto] divide-y divide-line lg:grid-cols-[400px_1fr_360px] lg:grid-rows-1 lg:divide-x lg:divide-y-0">
         <section aria-labelledby="agents-title" className="min-h-0 overflow-y-auto py-6 lg:pr-8">
           <h2 id="agents-title" className="mb-4 label-caps text-ink-3">
             Agentes
           </h2>
-          {agents.length ? (
-            <ul className="space-y-2">
-              {agents.map(([id, a]) => (
-                <AgentCard key={id} agent={a} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-3">Aparecerán al iniciar.</p>
-          )}
+          <AgentNetwork agents={view.agents} link={view.link} pulse={view.timeline.length} />
         </section>
         <section aria-labelledby="timeline-title" className="relative min-h-0 overflow-y-auto py-6 lg:px-8">
           <h2 id="timeline-title" className="mb-4 label-caps text-ink-3">
@@ -98,9 +94,9 @@ export default function Home() {
         </section>
         <section aria-labelledby="you-title" className="flex min-h-0 flex-col gap-6 overflow-y-auto py-6 lg:pl-8">
           <h2 id="you-title" className="-mb-2 label-caps text-ink-3">
-            Tú (Ana)
+            Tú
           </h2>
-          <NegotiationTable n={view.negotiation} name={view.agents.taqueria?.owner ?? "El negocio"} />
+          <NegotiationTable n={view.negotiation} />
           {view.pendingApproval ? (
             <ApprovalCard approval={view.pendingApproval} replay={mode === "replay"} onAnswer={answer} />
           ) : (

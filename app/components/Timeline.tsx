@@ -1,9 +1,10 @@
 "use client";
 
+import { User } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { AgentView, Tone, TimelineItem } from "@/src/view/view-state";
 import { DecisionChip } from "./DecisionChip";
-import { ICON, VendorIcon } from "./icons";
+import { ICON, VendorIcon, ROLE } from "./icons";
 
 const TONE: Record<Tone, string> = {
   propose: "border-line bg-surface",
@@ -28,8 +29,8 @@ export function Timeline({ items, agents }: { items: TimelineItem[]; agents: Rec
   }, [items.length]);
   const party = (id: string) => (
     <span className="inline-flex items-center gap-1.5 text-ink">
-      <VendorIcon vendor={agents[id]?.vendor} className="size-3" />
-      {agents[id]?.owner ?? id}
+      {id === "tu" ? <User aria-hidden className="size-3" /> : <VendorIcon vendor={agents[id]?.vendor} className="size-3" />}
+      {ROLE[id] ?? agents[id]?.owner ?? id}
     </span>
   );
 

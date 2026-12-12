@@ -11,7 +11,7 @@ Pronto todos tendremos un agente, y esos agentes van a hablar entre sí todo el 
 En la demo, los agentes de Ana, Luis y Sofi organizan una cena barata:
 
 1. **Negocian la cena.** Sus embajadas comparten solo horarios libres y acuerdan viernes a las 8, tacos, máximo $300 por persona.
-2. **Bloquea en la puerta** los mensajes con manipulación o que piden datos de pago. Uno viene de un desconocido; otro se hace pasar por la taquería con una firma falsa.
+2. **Bloquea en la puerta** los mensajes con manipulación o que piden datos de pago. Uno es un agente de Hermes desconocido que pide la tarjeta; otro, un agente de Muse que dice ser la taquería con una firma falsa. Los dos intrusos están simulados (sus mensajes son guion) y la pantalla lo indica.
 3. **Pregunta a la dueña cuando pasa su límite.** La taquería pide $350 y Ana decide con un toque: no.
 4. **Contraoferta** sin revelar el límite de Ana.
 5. **Verifica la reserva** y el notario deja la **bitácora** en una línea.

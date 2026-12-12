@@ -38,3 +38,19 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
+
+/* A message travelling along an edge of the agent network. */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -6;
+  }
+}
+.flow-line {
+  stroke-dasharray: 2 1;
+  animation: flow 0.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-line {
+    animation: none;
+  }
+}

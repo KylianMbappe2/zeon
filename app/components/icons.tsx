@@ -58,3 +58,14 @@ export function VendorIcon({ vendor, className = "size-3.5" }: { vendor?: Vendor
   const Icon = (vendor && FALLBACK[vendor]) || Bot;
   return <Icon aria-hidden className={className} />;
 }
+
+/** What each agent is in the story, shown instead of people's names. */
+export const ROLE: Record<string, string> = {
+  tu: "Tú",
+  ana: "Tu agente",
+  luis: "Amigo",
+  sofi: "Amiga",
+  taqueria: "Restaurante",
+  promo: "Spam",
+  impostor: "Impostor",
+};

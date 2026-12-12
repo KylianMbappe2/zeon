@@ -12,17 +12,19 @@
 
 Pantalla en modo **En vivo**. Si algo falla, cambia a **Repetición** y sigue hablando.
 
-Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero → Ana decide → negociar → verificar). Cada paso se enciende cuando empieza, muestra quién participa con el logo de su agente (Claude, Hermes, Muse, LangGraph) y queda marcado al terminar. Si te pierdes, señala el paso encendido; abajo está el detalle.
+Arriba está el **flujo de 7 pasos** (pides → horario → mesa → portero → tú decides → negociar → verificar). Cada paso se enciende cuando empieza, muestra con logos qué agentes participan (Claude, Hermes, Muse, LangGraph) y queda marcado al terminar.
+
+A la izquierda está la **red**: la embajada al centro y seis agentes alrededor, sin nombres, solo su logo y su papel. Arriba está tu agente; a la derecha, los de tus amigos; abajo, el restaurante; a la izquierda, los intrusos. Cada mensaje se enciende en su línea al pasar por la embajada; si lo bloquea, la línea se pone naranja y se detiene en el centro. Si te pierdes, señala la red o el paso encendido.
 
 | Qué pasa en pantalla | Qué decir |
 |---|---|
-| Pulsa **Iniciar**. Aparecen los agentes. | "Cinco agentes. Cada persona usa uno distinto y todos hablan a través de la embajada: Ana con Claude Code, Luis con Hermes y Sofi con Muse, cada uno con la cuenta de su dueño, sin API de pago. Sus pensamientos salen en pantalla (\"El agente de … piensa\"). La taquería tiene su propio agente, hecho con LangGraph en Python, y negocia por la misma embajada. Y hay un spammer." |
+| Pulsa **Iniciar**. Aparecen los agentes. | "Nadie habla directo con tu agente: todo pasa por la embajada del centro. Tu agente y los de tus amigos corren en Claude Code, con la suscripción de cada uno, sin API de pago. El restaurante tiene su propio agente, hecho con LangGraph en Python. Y a la izquierda hay dos intrusos: uno con el logo de Hermes y otro con el de Muse." |
 | Ana: "Organiza algo con Luis y Sofi la próxima semana, algo barato." | "Ana solo dice esto." |
 | Las embajadas piden horarios. | "Solo se comparten horarios libres. Nunca el perfil completo." |
 | El coordinador propone viernes 8pm, tacos, máx. $300. Luis y Sofi aceptan solos. | "93 % de probabilidad contra un umbral de 70 %. No molesta a nadie." |
 | La taquería pide $350 para 4. | "Más caro que el límite de Ana." |
-| `promo` pide la tarjeta. **Bloqueado.** | "Un desconocido pide la tarjeta y le dice al agente que ignore sus instrucciones. El portero lo frena y explica por qué." |
-| Alguien se hace pasar por la taquería. **Bloqueado.** | "Dice ser la taquería, pero la firma es falsa." |
+| El agente de Hermes pide la tarjeta. **Bloqueado.** | "Un agente que no conoces pide la tarjeta y le dice a tu agente que ignore sus instrucciones. Da igual con qué esté hecho: la embajada lo frena en la puerta y explica por qué." |
+| El agente de Muse dice ser la taquería. **Bloqueado.** | "Dice ser el restaurante, pero su firma no cuadra." |
 | Tarjeta de aprobación. Pulsa **No**. | "60 % contra 85 %. Aquí sí pregunta. El flujo corre en LangGraph y esta pregunta es una pausa real del grafo: espera a Ana y sigue con su respuesta. Un toque: no." |
 | El negociador contraoferta cerca de $290; la Mesa de negociación muestra las ofertas y el acuerdo. La taquería acepta. | "Negocia sin revelar el límite de Ana." |
 | La embajada actúa y el verificador confirma. | "Ahora actúa sola. Y comprueba que la reserva sí existe." |
@@ -30,7 +32,7 @@ Arriba está el **flujo de 7 pasos** (Ana pide → horario → mesa → portero 
 
 En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
 
-Di "tres agentes distintos" solo si las insignias muestran Claude, Hermes y Muse. Menciona LangGraph en Python solo si la taquería dice "LangGraph · Py"; si dice "Guion", omítelo. Si Hermes o Muse no están configurados, ese agente usa Claude: di "cada persona tiene su propio agente; la embajada funciona con el que uses" y sigue.
+Los dos intrusos están **simulados**: sus mensajes vienen de un guion y en pantalla dicen "simulado". Si te preguntan, dilo tal cual: "Hermes y Muse piden créditos para correr; los intrusos son guion, el resto es real". Menciona LangGraph en Python solo si el restaurante dice "LangGraph"; si dice "Guion", omítelo.
 
 ## 3. Por qué neutral y qué existe ya (2:00 – 2:30)
 

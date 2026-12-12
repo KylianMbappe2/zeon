@@ -2,23 +2,23 @@ import { Check, ChevronRight, User } from "lucide-react";
 import type { AgentView, Step } from "@/src/view/view-state";
 import { ICON, VENDOR_NAME, VendorIcon } from "./icons";
 
-const NAME: Record<string, string> = { tu: "Tú", ana: "Ana", luis: "Luis", sofi: "Sofi", taqueria: "Taquería", promo: "Promo" };
-
 function cardClass(p: Step) {
   if (p.status === "now") return p.alert ? "border-signal bg-signal/10 text-ink" : "border-ink bg-surface text-ink";
   if (p.status === "done") return "border-line-strong bg-surface text-ink";
   return "border-line text-ink-3";
 }
 
-/** One participant: you (a person icon) or an agent (its vendor's logo), lit while it is thinking. */
+/** One participant as a logo only: you (a person icon) or an agent's vendor; the name lives in the tooltip. */
 function Who({ id, agent }: { id: string; agent?: AgentView }) {
-  const name = NAME[id] ?? agent?.owner ?? id; // short on the chip; the tooltip has the full name and agent
-  const label = agent ? `${agent.owner} · ${VENDOR_NAME[agent.vendor]}` : name;
+  const label = id === "tu" ? "Tú" : agent ? `${VENDOR_NAME[agent.vendor]}${agent.simulated ? " (simulado)" : ""}` : "agente";
   const active = agent?.status === "thinking";
   return (
-    <span title={label} className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs ${active ? "border-ink text-ink" : "border-line text-ink-2"}`}>
-      {id === "tu" ? <User aria-hidden className="size-3" /> : <VendorIcon vendor={agent?.vendor} className="size-3" />}
-      {name}
+    <span
+      title={label}
+      className={`grid size-6 place-items-center rounded-full border ${agent?.simulated ? "border-dashed" : ""} ${active ? "border-ink text-ink" : "border-line text-ink-2"}`}
+    >
+      {id === "tu" ? <User aria-hidden className="size-3.5" /> : <VendorIcon vendor={agent?.vendor} className="size-3.5" />}
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
@@ -43,7 +43,7 @@ export function Workflow({ steps, agents }: { steps: Step[]; agents: Record<stri
               {p.status === "now" && <span aria-hidden className={`ml-auto size-2 rounded-full motion-safe:animate-pulse ${p.alert ? "bg-signal" : "bg-ink"}`} />}
             </div>
             <p className="mt-1.5 text-sm leading-tight font-medium">{p.title}</p>
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {p.who.map((id) => (
                 <Who key={id} id={id} agent={id === "tu" ? undefined : agents[id]} />
               ))}

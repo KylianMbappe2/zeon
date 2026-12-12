@@ -92,7 +92,7 @@ describe("reduceEvents", () => {
 describe("pensamientos y mesa de negociación", () => {
   test("un thinking crea fila thought y la tarjeta queda pensando", () => {
     const s = reduceEvents([roster, ev("thinking", "ana", { text: "Sopeso el precio" })]);
-    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "thought", title: "El agente de Ana piensa", detail: "Sopeso el precio" });
+    expect(s.timeline[0]).toMatchObject({ tone: "thought", icon: "thought", title: "Piensa", detail: "Sopeso el precio" });
     expect(s.agents.ana.status).toBe("thinking");
   });
 
@@ -145,7 +145,41 @@ describe("el flujo de 7 pasos", () => {
 
   test("cada paso dice quién participa (tú, o los agentes por su id) y lleva un icono, no un emoji", () => {
     const s = reduceEvents([]);
-    expect(s.steps.map((p) => p.who.join("+"))).toEqual(["tu+ana", "ana+luis+sofi", "ana+taqueria", "ana+promo", "tu", "ana+taqueria", "ana+taqueria"]);
+    expect(s.steps.map((p) => p.who.join("+"))).toEqual(["tu+ana", "ana+luis+sofi", "ana+taqueria", "ana+promo+impostor", "tu", "ana+taqueria", "ana+taqueria"]);
     for (const p of s.steps) expect(p.icon).toMatch(/^[a-z]+$/);
+  });
+});
+
+describe("la conexión que se anima en la red", () => {
+  test("el último mensaje va de quien lo manda a quien lo recibe, pasando por la embajada", () => {
+    expect(reduceEvents([roster, counter350]).link).toEqual({ from: "taqueria", to: "ana", blocked: false });
+  });
+
+  test("un bloqueo se queda en la embajada", () => {
+    const s = reduceEvents([roster, counter350, ev("blocked", "ana", { from: "promo", to: "ana", reasons: ["desconocido"] })]);
+    expect(s.link).toEqual({ from: "promo", to: "ana", blocked: true });
+  });
+
+  test("un pensamiento no mueve la conexión, y al terminar ya no hay ninguna", () => {
+    expect(reduceEvents([roster, counter350, ev("thinking", "ana", { text: "x" })]).link?.from).toBe("taqueria");
+    expect(reduceEvents([roster, counter350, ev("done", "ana")]).link).toBeNull();
+  });
+});
+
+describe("agentes simulados", () => {
+  test("un agente marcado como simulado en el roster se ve como simulado", () => {
+    const s = reduceEvents([ev("roster", "ana", { agents: [
+      { id: "ana", owner: "Ana", vendor: "claude", kind: "personal" },
+      { id: "promo", owner: "Agente desconocido", vendor: "hermes", kind: "business", simulated: true },
+    ] })]);
+    expect(s.agents.promo.simulated).toBe(true);
+    expect(s.agents.ana.simulated).toBe(false);
+  });
+});
+
+describe("el pedido de la dueña", () => {
+  test("se ve como tuyo hacia tu agente, sin nombres", () => {
+    const s = reduceEvents([roster, ev("message", "ana", { from: "ana", to: "ana", human: true, type: "request", topic: "plan", body: { text: "Organiza algo" } })]);
+    expect(s.timeline[0]).toMatchObject({ from: "tu", to: "ana", title: "Le pides un plan", detail: "Organiza algo" });
   });
 });

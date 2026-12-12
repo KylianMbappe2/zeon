@@ -1,11 +1,11 @@
 import { BadgeCheck } from "lucide-react";
 import type { ViewState } from "@/src/view/view-state";
 
-export function NegotiationTable({ n, name }: { n: ViewState["negotiation"]; name: string }) {
+export function NegotiationTable({ n }: { n: ViewState["negotiation"] }) {
   if (n.asked === undefined) return null;
-  const rows: { label: string; value: number; note?: string; strong?: boolean }[] = [{ label: `${name} pide`, value: n.asked }];
-  if (n.limit !== undefined) rows.push({ label: "Tu límite", value: n.limit, note: "solo lo ve Ana" });
-  for (const o of n.offers) rows.push({ label: "Ana ofrece", value: o });
+  const rows: { label: string; value: number; note?: string; strong?: boolean }[] = [{ label: "El restaurante pide", value: n.asked }];
+  if (n.limit !== undefined) rows.push({ label: "Tu límite", value: n.limit, note: "solo lo ves tú" });
+  for (const o of n.offers) rows.push({ label: "Tu agente ofrece", value: o });
   if (n.agreed !== undefined) rows.push({ label: "Acuerdo", value: n.agreed, note: n.verified ? "verificado" : undefined, strong: true });
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (

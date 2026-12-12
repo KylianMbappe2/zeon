@@ -13,7 +13,7 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
   await screen.getByRole("button", "Iniciar").tap();
 
   const agents = screen.getByRole("region", "Agentes").getByRole("listitem");
-  await expect(agents).toHaveCount(5);
+  await expect(agents).toHaveCount(6);
 
   await expect(screen.getByRole("heading", "Tu embajada te pregunta")).toBeVisible({ timeout: 30_000 });
   await expect(screen.getByRole("button", "Sí, acepto $350")).toBeDisabled();
@@ -24,7 +24,12 @@ test("E2E-01 repetición: agentes, bloqueos, aprobación y bitácora", { timeout
 
   await expect(screen.getByText("Bloqueado en la puerta", { exact: false })).toHaveCount(2);
   await expect(screen.getByText("no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
-  await expect(screen.getByText("firma inválida · pide datos de pago · intento de manipulación")).toBeVisible();
+  await expect(screen.getByText("firma inválida · no es tu contacto · pide datos de pago · intento de manipulación")).toBeVisible();
+
+  // the intruders are a Hermes agent and a Muse agent, shown as simulated around the embassy
+  const network = screen.getByRole("list", "Agentes conectados");
+  await expect(network.getByRole("listitem", "spam, Hermes, simulado")).toBeVisible();
+  await expect(network.getByRole("listitem", "impostor, Muse, simulado")).toBeVisible();
   await expect(screen.getByRole("button", "Iniciar")).toBeEnabled();
 
   // the 7-step flow at the top ends with every step done

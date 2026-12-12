@@ -26,6 +26,8 @@ export interface AgentView {
   kind: "personal" | "business";
   status: "idle" | "thinking" | "done";
   usedFallback: boolean;
+  /** A scripted stand-in for an agent of that vendor, not the real thing. */
+  simulated: boolean;
 }
 
 export interface Step {
@@ -46,6 +48,8 @@ export interface ViewState {
   finished: boolean;
   negotiation: { asked?: number; limit?: number; offers: number[]; agreed?: number; verified: boolean };
   steps: Step[];
+  /** The exchange to draw on the network: sender → embassy → receiver; a block stops at the embassy. */
+  link: { from: AgentId; to: AgentId; blocked: boolean } | null;
 }
 
 interface Progress {
@@ -58,11 +62,11 @@ interface Progress {
 function workflow(s: ViewState, f: Progress): Step[] {
   const n = s.negotiation;
   const steps: (Omit<Step, "status"> & { done: boolean })[] = [
-    { id: "pedido", icon: "request", title: "Ana pide un plan", who: ["tu", "ana"], done: f.asked },
+    { id: "pedido", icon: "request", title: "Pides un plan", who: ["tu", "ana"], done: f.asked },
     { id: "horario", icon: "schedule", title: "Acordar horario", who: ["ana", "luis", "sofi"], done: f.booking },
     { id: "mesa", icon: "reservation", title: "Pedir mesa", who: ["ana", "taqueria"], done: n.asked !== undefined },
-    { id: "portero", icon: "portero", title: "Portero", who: ["ana", "promo"], done: s.blockedCount > 0 || f.answered },
-    { id: "decide", icon: "ask", title: "Ana decide", who: ["tu"], done: f.answered, alert: Boolean(s.pendingApproval) },
+    { id: "portero", icon: "portero", title: "Portero", who: ["ana", "promo", "impostor"], done: s.blockedCount > 0 || f.answered },
+    { id: "decide", icon: "ask", title: "Tú decides", who: ["tu"], done: f.answered, alert: Boolean(s.pendingApproval) },
     { id: "negocia", icon: "negotiate", title: "Negociar", who: ["ana", "taqueria"], done: n.agreed !== undefined },
     { id: "verifica", icon: "verified", title: "Verificar", who: ["ana", "taqueria"], done: n.verified },
   ];
@@ -91,7 +95,7 @@ interface Body {
 
 function messageTitle(type: string, topic: string, b: Body, human: boolean): { title: string; detail?: string } {
   const when = b.slot ? dayTime(b.slot) : "";
-  if (human) return { title: "Le pide a su agente", detail: b.text };
+  if (human) return { title: "Le pides un plan", detail: b.text };
   if (topic === "schedule") {
     if (type === "request") return { title: "Pide horarios libres" };
     if (type === "info") return { title: `Comparte ${b.slots?.length ?? 0} horarios libres`, detail: b.slots?.map(dayTime).join(" · ") };
@@ -108,7 +112,7 @@ function messageTitle(type: string, topic: string, b: Body, human: boolean): { t
 }
 
 export function reduceEvents(events: BusEvent[]): ViewState {
-  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, steps: [] };
+  const s: ViewState = { agents: {}, timeline: [], pendingApproval: null, summary: null, blockedCount: 0, finished: false, negotiation: { offers: [], verified: false }, steps: [], link: null };
   const f: Progress = { asked: false, booking: false, answered: false };
   const push = (item: Omit<TimelineItem, "seq">, e: BusEvent) => s.timeline.push({ seq: e.seq, ...item });
   const lastMessage = (actor: AgentId, free: "specialist" | "decision") => s.timeline.findLast((i) => i.actor === actor && i.isMessage && !i[free]);
@@ -118,13 +122,13 @@ export function reduceEvents(events: BusEvent[]): ViewState {
     switch (e.kind) {
       case "roster":
         for (const a of d.agents) {
-          s.agents[a.id] = { owner: a.owner, vendor: a.vendor, kind: a.kind, status: "idle", usedFallback: false };
+          s.agents[a.id] = { owner: a.owner, vendor: a.vendor, kind: a.kind, status: "idle", usedFallback: false, simulated: a.simulated === true };
           if (a.limitPerPerson !== undefined) s.negotiation.limit = a.limitPerPerson;
         }
         break;
       case "thinking": {
         const text = String(d.text ?? "").replace(/\s*\n\s*/g, " ").trim();
-        push({ actor: e.actor, tone: "thought", icon: "thought", from: e.actor, title: `El agente de ${s.agents[e.actor]?.owner ?? e.actor} piensa`, detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
+        push({ actor: e.actor, tone: "thought", icon: "thought", from: e.actor, title: "Piensa", detail: text.length > 280 ? `${text.slice(0, 280)}…` : text }, e);
         break;
       }
       case "message": {
@@ -139,7 +143,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         if (d.human) f.asked = true;
         if (d.topic === "reservation" && d.type === "request") f.booking = true;
         const icon: IconName = d.human ? "request" : (TOPIC_ICON[d.topic] ?? "message");
-        push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.from, to: d.human ? undefined : d.to, title, detail, isMessage: !d.human }, e);
+        push({ actor: e.actor, tone: TONE[d.type] ?? "info", icon, from: d.human ? "tu" : d.from, to: d.human ? d.from : d.to, title, detail, isMessage: !d.human }, e);
         break;
       }
       case "route": {
@@ -165,12 +169,12 @@ export function reduceEvents(events: BusEvent[]): ViewState {
         break;
       case "approval_requested":
         s.pendingApproval = { id: d.id, question: d.question, amountPerPerson: d.amountPerPerson };
-        push({ actor: e.actor, tone: "info", icon: "ask", from: e.actor, title: "Pregunta a su dueña", detail: d.question }, e);
+        push({ actor: e.actor, tone: "info", icon: "ask", from: e.actor, title: "Te pregunta", detail: d.question }, e);
         break;
       case "approval_resolved":
         s.pendingApproval = null;
         f.answered = true;
-        push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "ask", from: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Ana dijo que sí" : "Ana dijo que no" }, e);
+        push({ actor: e.actor, tone: d.approved ? "accept" : "reject", icon: "ask", from: e.actor, title: d.byTimeout ? "Sin respuesta: cuenta como no" : d.approved ? "Dijiste que sí" : "Dijiste que no" }, e);
         break;
       case "home_agent":
         if (s.agents[e.actor] && d.usedFallback) s.agents[e.actor].usedFallback = true;
@@ -198,5 +202,7 @@ export function reduceEvents(events: BusEvent[]): ViewState {
     }
   }
   s.steps = workflow(s, f);
+  const last = s.timeline.findLast((i) => i.to !== undefined);
+  s.link = !s.finished && last?.to ? { from: last.from, to: last.to, blocked: last.tone === "blocked" } : null;
   return s;
 }

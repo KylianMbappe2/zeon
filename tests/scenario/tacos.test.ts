@@ -50,6 +50,15 @@ describe("runTacos", () => {
     expect(result.summary).toContain("$280");
   });
 
+  test("el spam llega de un agente de Hermes y el impostor de uno de Muse, ambos simulados", async () => {
+    const { bus, deps } = setup(false);
+    await runTacos(deps);
+    const events = bus.events();
+    expect(of(events, "blocked").map((e) => e.data.from)).toEqual(["promo", "impostor"]);
+    const roster = of(events, "roster")[0].data.agents as { id: string; vendor: string; simulated?: boolean }[];
+    expect(roster.filter((a) => a.simulated).map((a) => [a.id, a.vendor])).toEqual([["promo", "hermes"], ["impostor", "muse"]]);
+  });
+
   test("las embajadas solo comparten horarios, nunca el perfil", async () => {
     const { bus, deps } = setup(false);
     await runTacos(deps);
