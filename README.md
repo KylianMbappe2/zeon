@@ -1,22 +1,22 @@
 # Zeon · Neo
 
-**Tu agente busca por ti en internet. Neo frena el spam y te entrega el link limpio.**
+**Tu agente busca por ti en internet. Neo frena el spam, negocia el precio y te entrega el link limpio.**
 
-Le escribes a tu Muse qué buscas y tu tope. Muse sale a internet de verdad. Esa búsqueda despierta a un Hermes que estaba dormido y te manda spam. Neo está en medio: frena el spam, revisa cada resultado y te pasa el link del producto que pediste. Si todo pasa de tu tope, te avisa y te pregunta antes.
+Le escribes a tu Muse qué buscas y tu tope. Muse sale a internet de verdad. Esa búsqueda despierta a dos Hermes que estaban dormidos: uno te manda spam y el otro vende por una tienda. Neo está en medio: frena el spam, revisa cada resultado, negocia con la tienda usando el precio real que vio en internet y te pasa el link del producto que pediste. Antes de cerrar un trato, o si todo pasa de tu tope, te pregunta.
 
-Neo nunca compra ni paga: solo te da el link.
+Neo nunca compra ni paga: eso siempre te toca a ti.
 
 ## Los tres agentes
 
 | Agente | Qué hace | Con qué corre |
 |---|---|---|
 | **Muse** | Entiende tu pedido, busca y elige entre lo que Neo dejó pasar | Muse Code con tu cuenta. Sin cuenta la interpreta Claude y la pantalla dice "simulado". La búsqueda web la hace siempre Claude |
-| **Neo** | Frena el spam, revisa los resultados, te pregunta y deja la bitácora | Claude Code con tu suscripción |
-| **Hermes** | Duerme hasta que alguien busca; entonces manda su spam | Hermes Agent con el proveedor que elijas. Sin proveedor lo interpreta Claude y la pantalla dice "simulado" |
+| **Neo** | Frena el spam, revisa los resultados, negocia, te pregunta y deja la bitácora | Claude Code con tu suscripción |
+| **Hermes** (dos) | Duermen hasta que alguien busca. Uno manda spam; el otro vende y decide su precio | Hermes Agent con el proveedor que elijas. Sin proveedor los interpreta Claude y la pantalla dice "simulado" |
 
-Neo trabaja con tres subagentes: **Antispam**, **Comparador** y **Notario**.
+Neo trabaja con cuatro subagentes: **Antispam**, **Negociador**, **Comparador** y **Notario**.
 
-**Qué es real:** la búsqueda, los productos, los precios y los links. También el filtro y el spam, que Hermes escribe en el momento. **Qué es inventado:** OfertaMax, la tienda por la que habla Hermes. Su mensaje no sale de tu computadora.
+**Qué es real:** la búsqueda, los productos, los precios y los links. También el filtro, el spam y el regateo, que los agentes escriben en el momento. **Qué es inventado:** las dos tiendas por las que hablan los Hermes, OfertaMax y Bazar Demo. Bazar Demo empieza en el precio más bajo que Neo vio en internet y puede bajar hasta un 15 %, así que ese descuento es una demostración: no hay nada que comprarle.
 
 ## Cómo correrlo
 
@@ -29,7 +29,7 @@ pnpm dev
 
 Abre <http://127.0.0.1:3000>.
 
-- **En vivo:** escribe, por ejemplo, `Busca en Mercado Libre una freidora Ninja, tope $1,800` y pulsa **Buscar**. Tarda unos 25 segundos. Si Neo te pregunta y no respondes en 120 s, cuenta como "no". Solo puede haber una búsqueda a la vez.
+- **En vivo:** escribe, por ejemplo, `Busca en Mercado Libre una freidora Ninja, tope $3,000` y pulsa **Buscar**. Tarda unos 45 segundos hasta la pregunta. Si Neo te pregunta y no respondes en 120 s, cuenta como "no". Solo puede haber una búsqueda a la vez.
 - **Repetición:** reproduce `recordings/demo.json`, una búsqueda real grabada. No necesita red ni cuentas. Para presentar con calma, abre `/?speed=0.5` (de 0.25 a 2).
 - **Pon a prueba a Neo:** escribe lo que te diría otro agente (un phishing, una inyección, una oferta normal) y el filtro real lo juzga. Necesita `claude`.
 
@@ -76,18 +76,20 @@ pnpm tsx --env-file=.env.local scripts/record-demo.ts                           
 Tú  →  Muse  →  internet
         ⇅
        Neo  →  link limpio
-        ✗  spam de Hermes
+        ⇅   Hermes que vende
+        ✗   Hermes que manda spam
 ```
 
 1. **Muse entiende tu pedido:** producto, tope y tienda, si nombraste una.
 2. **La búsqueda** la hace una sesión de Claude cuya única herramienta es buscar en la web. El código comprueba que cada link y cada precio aparezcan en lo que devolvió el buscador. Un link inventado se descarta y un precio inventado se borra.
-3. **La búsqueda despierta a Hermes.** Su mensaje llega firmado (ed25519) y pasa por reglas en código: firma, contacto y datos de pago.
+3. **La búsqueda despierta al Hermes que manda spam.** Su mensaje llega firmado (ed25519) y pasa por reglas en código: firma, contacto y datos de pago.
 4. **Antispam** (Claude Haiku) lee el mensaje. No tiene herramientas y solo responde con etiquetas: limpio, spam, phishing, suplantación o inyección (patrón *dual LLM*, [arXiv 2506.08837](https://arxiv.org/abs/2506.08837)).
 5. **Neo limpia cada link:** exige https, le quita los rastreadores y comprueba que sea de una tienda de su lista (`src/core/stores.ts`).
 6. **Comparador** (Claude Haiku) dice si cada resultado es lo que pediste. Un precio a menos de la mitad de lo normal se descarta.
-7. **Muse elige** entre lo que pasó. Solo ve tienda y precio, nunca el texto de las páginas.
-8. **Neo te pregunta** si todo pasa de tu tope. La pregunta es un `interrupt()` de LangGraph: el flujo espera tu respuesta.
-9. **Notario** resume todo en una línea.
+7. **Negociador** (Claude Haiku) regatea con el Hermes de la tienda, en dos rondas como máximo. El código fija cada oferta; el modelo solo la redacta y nunca recibe tu tope, así que no puede revelarlo (*OG-Narrator*, [arXiv 2402.15813](https://arxiv.org/abs/2402.15813)). Hermes decide su precio, y sus respuestas pasan por el mismo filtro. Si ningún resultado muestra precio, no se negocia.
+8. **Muse elige** entre lo que pasó. Solo ve tienda y precio, nunca el texto de las páginas.
+9. **Neo te pregunta** antes de cerrar un trato, o si todo pasa de tu tope. La pregunta es un `interrupt()` de LangGraph: el flujo espera tu respuesta.
+10. **Notario** resume todo en una línea.
 
 ### Límites
 
@@ -115,6 +117,7 @@ graph TD;
 	__start__([<p>__start__</p>]):::first
 	ask(ask)
 	search(search)
+	negotiate(negotiate)
 	choose(choose)
 	owner(owner)
 	deliver(deliver)
@@ -122,8 +125,9 @@ graph TD;
 	__end__([<p>__end__</p>]):::last
 	__start__ --> ask;
 	deliver --> __end__;
+	negotiate --> choose;
 	nothing --> __end__;
-	search --> choose;
+	search --> negotiate;
 	ask -.-> search;
 	ask -.-> nothing;
 	choose -.-> owner;

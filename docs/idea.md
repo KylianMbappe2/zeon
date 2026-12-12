@@ -2,7 +2,7 @@
 
 ## En un párrafo
 
-Tu agente ya puede buscar y comprar por ti, pero en internet hay otros agentes esperando a que alguien busque para mandarle spam. Neo se pone en medio. Revisa quién escribe y qué pide, frena el spam, comprueba que cada resultado sea lo que pediste y te entrega el link limpio. Te pregunta solo cuando el precio pasa de tu tope. Pagar siempre te toca a ti.
+Tu agente ya puede buscar y comprar por ti, pero en internet hay otros agentes esperando a que alguien busque para mandarle spam. Neo se pone en medio. Revisa quién escribe y qué pide, frena el spam, comprueba que cada resultado sea lo que pediste, negocia con el agente de la tienda y te entrega el link limpio. Te pregunta antes de cerrar un trato o cuando todo pasa de tu tope. Pagar siempre te toca a ti.
 
 La mayoría de la gente usará un agente fácil, como Muse. Hermes es para gente más técnica. Neo trabaja entre los dos.
 
@@ -12,16 +12,17 @@ La mayoría de la gente usará un agente fácil, como Muse. Hermes es para gente
 |---|---|
 | Buscar un producto con un tope | Revisa los resultados y entrega el link limpio |
 | Un agente te escribe porque buscaste algo | Lo frena: no lo conoces y es spam |
+| El agente de una tienda quiere venderte | Negocia con el precio real de internet, sin decir tu tope |
 | Un aviso de paquete detenido que pide $39 | Lo frena: pide datos de pago |
 | Una oferta demasiado barata | La descarta: precio fuera de rango |
 | Vender tu bici | Filtra a los compradores que estafan |
 | Las compras de un familiar mayor | Pregunta más veces |
 
-**Ya funcionan:** las cuatro primeras. Las demás son hacia dónde puede crecer.
+**Ya funcionan:** las cinco primeras. Las demás son hacia dónde puede crecer.
 
 ## Mejor y peor caso
 
-- **Mejor:** tienes el link en unos 25 segundos, sin spam y con una pregunta como máximo.
+- **Mejor:** tienes el link en menos de un minuto, sin spam, a mejor precio y con una pregunta como máximo.
 - **Peor:** Neo descarta una tienda buena que no conoce. Es molesto, pero no cuesta dinero.
 
 ## Lo que ya existe (investigación del 2026-12-10)
