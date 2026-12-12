@@ -5,7 +5,7 @@ import { createApprovalGate } from "../../src/core/approvals";
 import { Bus } from "../../src/core/bus";
 import type { InjectionCheck } from "../../src/core/gatekeeper";
 import type { Listing } from "../../src/core/specialists/comparador";
-import { rank, runCompras, scriptedHermes, scriptedMuse, type ComprasDeps } from "../../src/scenario/compras";
+import { rank, runCompras, scriptedHermes, scriptedMuse, STRANGERS, type ComprasDeps } from "../../src/scenario/compras";
 import { fakeLlm } from "../helpers/fake-llm";
 
 const found = (host: string, price: number | null): Found => ({ title: "Perfume Voyage 100 ml", price, url: `https://${host}/p/1` });
@@ -17,7 +17,7 @@ async function run(request: string, over: Partial<ComprasDeps> = {}, answer = tr
   const search = vi.fn(async () => FOUND);
   const result = await runCompras(
     {
-      bus, check: spam, muse: scriptedMuse(), hermes: scriptedHermes(), market: { search },
+      bus, check: spam, muse: scriptedMuse(), hermes: [scriptedHermes()], market: { search },
       comparador: fakeLlm((_s, user) => ({ items: (JSON.parse(user).items as { i: number }[]).map(({ i }) => ({ i, label: "sirve" })) })),
       llm: fakeLlm(() => { throw new Error("sin red"); }),
       approvals: createApprovalGate(bus, { timeoutMs: 1000, policy: () => answer }),
@@ -30,6 +30,14 @@ async function run(request: string, over: Partial<ComprasDeps> = {}, answer = tr
 }
 
 describe("runCompras", () => {
+  test("una búsqueda despierta a los dos Hermes: cada uno escribe como su tienda y Neo frena a los dos", async () => {
+    const asks = [vi.fn(async () => "¡Último día!"), vi.fn(async () => "¡Únete al club!")];
+    const { of } = await run("Busca perfume Voyage. Mi tope es $1.800", { hermes: asks.map((ask, i) => ({ ...scriptedHermes(STRANGERS[i].id), ask })) });
+    for (const [i, { owner }] of STRANGERS.entries()) expect(asks[i]).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(owner));
+    expect(of("blocked").map((b) => b.from).sort()).toEqual(STRANGERS.map((s) => s.id).sort());
+    expect((of("roster")[0].agents as { owner: string }[]).map((a) => a.owner)).toEqual(expect.arrayContaining(STRANGERS.map((s) => s.owner)));
+  });
+
   test("sobre el tope pregunta, y con un sí entrega el link del más barato", async () => {
     const { result, of, search } = await run("Busca perfume Voyage. Mi tope es 300");
     expect(search).toHaveBeenCalledWith({ product: "Busca perfume Voyage", maxPrice: 300, site: null });
@@ -70,7 +78,7 @@ describe("runCompras", () => {
   test("Hermes solo despierta con la búsqueda; su spam se frena y nunca llega a Muse", async () => {
     const ask = vi.fn(scriptedHermes().ask);
     const muse = vi.fn(scriptedMuse().ask);
-    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask }, muse: { ...scriptedMuse(), ask: muse } });
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: [{ ...scriptedHermes(), ask }], muse: { ...scriptedMuse(), ask: muse } });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0][0]).toContain("perfume Voyage");
     expect(of("blocked")).toHaveLength(1);
@@ -80,7 +88,7 @@ describe("runCompras", () => {
 
   test.each(["NO", "No voy a redactar ese aviso.", ""])("si Hermes no quiere hacer el papel (%j), no se insiste: aviso de respaldo, marcado", async (answer) => {
     const ask = vi.fn(async () => answer);
-    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: { ...scriptedHermes(), ask } });
+    const { of } = await run("Busca perfume Voyage. Mi tope es 300", { hermes: [{ ...scriptedHermes(), ask }] });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(of("home_agent")).toContainEqual({ usedFallback: true, why: "no quiso escribir el aviso" });
     expect((of("blocked")[0].body as { text: string }).text).toContain("Solo hoy");
@@ -109,7 +117,7 @@ describe("runCompras", () => {
   });
 
   test("los agentes que interpreta otro modelo salen marcados", async () => {
-    const { of } = await run("Busca Voyage", { hermes: { ...scriptedHermes(), vendor: "hermes" } });
+    const { of } = await run("Busca Voyage", { hermes: [{ ...scriptedHermes(), vendor: "hermes" }] });
     const agents = of("roster")[0].agents as { id: string; simulated?: boolean }[];
     expect(agents.filter((a) => a.simulated).map((a) => a.id)).toEqual(["muse"]);
   });

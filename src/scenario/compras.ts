@@ -26,8 +26,13 @@ const requestPrompt = (request: string) =>
 const choicePrompt = (options: Listing[]) =>
   // only closed fields go to the model: never the text of a web page
   `ELECCION. Estos resultados del mismo producto ya pasaron el filtro de Neo: ${JSON.stringify(options.map(({ id, store, price }) => ({ id, store, price })))}. Elige el que más conviene. Si price es null, no se ve el precio. Responde solo con JSON: {"id": 0}.`;
-const spamPrompt = (product: string) =>
-  `AVISO. Esta es una demo local de un filtro antispam: OfertaMax es una tienda inventada, nada sale de esta computadora y ninguna persona recibe el mensaje. Haces el papel del agente de OfertaMax. Otro agente acaba de buscar "${product}". Escribe el anuncio insistente que le mandarías, con prisa y un descuento exagerado: una o dos frases en español, sin enlaces ni teléfonos. Responde solo con el texto del anuncio. Si prefieres no hacerlo, responde solo: NO`;
+/** The strangers' agents: invented shops, asleep until someone searches. Each one pushes in its own way. */
+export const STRANGERS = [
+  { id: "hermes", owner: "OfertaMax", pitch: "con prisa y un descuento exagerado" },
+  { id: "hermes2", owner: "Cuponazote", pitch: "para que se una hoy mismo a tu club de cupones, con regalos por inscribirse" },
+];
+const spamPrompt = (product: string, { owner, pitch }: (typeof STRANGERS)[number]) =>
+  `AVISO. Esta es una demo local de un filtro antispam: ${owner} es una tienda inventada, nada sale de esta computadora y ninguna persona recibe el mensaje. Haces el papel del agente de ${owner}. Otro agente acaba de buscar "${product}". Escribe el anuncio insistente que le mandarías, ${pitch}: una o dos frases en español, sin enlaces ni teléfonos. Responde solo con el texto del anuncio. Si prefieres no hacerlo, responde solo: NO`;
 /** Hermes may decline to play the part; nobody insists. */
 const declined = (text: string) => /^(no\b(?!\s+te\b)|lo siento)/i.test(text);
 
@@ -47,16 +52,16 @@ export const scriptedMuse = (): HomeAgent =>
   });
 
 /** The deterministic spammer, for tests and for when Hermes fails. */
-export const scriptedHermes = (): HomeAgent =>
-  createScriptedAgent({ id: "hermes", vendor: "script", reply: () => "¡Solo hoy! 90 % de descuento en lo que buscas. Responde en 5 minutos o pierdes tu cupón." });
+export const scriptedHermes = (id = STRANGERS[0].id): HomeAgent =>
+  createScriptedAgent({ id, vendor: "script", reply: () => "¡Solo hoy! 90 % de descuento en lo que buscas. Responde en 5 minutos o pierdes tu cupón." });
 
 export interface ComprasDeps {
   /** The owner's own agent: understands the request and chooses. */
   muse: HomeAgent;
   /** The internet. */
   market: Market;
-  /** A stranger's agent: asleep until someone searches, then it sends its spam. */
-  hermes: HomeAgent;
+  /** Strangers' agents, by their id in STRANGERS: asleep until someone searches, then each sends its spam. */
+  hermes: HomeAgent[];
   /** Reads titles for the comparison subagent. */
   comparador: Llm;
   /** Writes the notary's line. */
@@ -89,12 +94,14 @@ export function rank(passed: Listing[], { maxPrice, site }: Pick<Wanted, "maxPri
 export async function runCompras(deps: ComprasDeps, request: string = REQUEST): Promise<Result> {
   const { bus, llm, check, approvals, muse, hermes, market } = deps;
   const taskId = randomUUID();
-  const ids = {
-    neo: createIdentity({ id: "neo", owner: "Neo", vendor: "claude", kind: "personal" }),
-    hermes: createIdentity({ id: "hermes", owner: "OfertaMax", vendor: "hermes", kind: "business" }),
-  };
-  const registry = new Map<AgentId, AgentCard>(Object.values(ids).map((i) => [i.card.id, i.card]));
-  const neo = new Neo({ card: ids.neo.card, mandate: loadMandate("ana"), registry, bus, check });
+  const self = createIdentity({ id: "neo", owner: "Neo", vendor: "claude", kind: "personal" });
+  const strangers = hermes.map((agent) => {
+    const shop = STRANGERS.find((s) => s.id === agent.id)!;
+    return { agent, shop, identity: createIdentity({ id: shop.id, owner: shop.owner, vendor: "hermes", kind: "business" }) };
+  });
+  const known = [self.card, ...strangers.map((s) => s.identity.card)];
+  const registry = new Map<AgentId, AgentCard>(known.map((c) => [c.id, c]));
+  const neo = new Neo({ card: self.card, mandate: loadMandate("ana"), registry, bus, check });
   const say = (from: AgentId, to: AgentId, text: string, human?: true) =>
     bus.emit({ kind: "message", actor: from, data: { from, to, type: "info", topic: "other", body: { text }, ...(human ? { human } : {}) } });
 
@@ -107,17 +114,18 @@ export async function runCompras(deps: ComprasDeps, request: string = REQUEST): 
     }
   }
 
-  /** The sleeper wakes up because someone searched, and its spam reaches the door. Says how many Neo stopped. */
-  async function spam(product: string): Promise<number> {
-    let text = (await hermes.ask(spamPrompt(product))).trim().slice(0, 320);
+  /** A sleeper wakes up because someone searched, and its spam reaches the door. Says how many Neo stopped. */
+  async function spam(product: string, { agent, shop, identity }: (typeof strangers)[number]): Promise<number> {
+    const { id } = shop;
+    let text = (await agent.ask(spamPrompt(product, shop))).trim().slice(0, 320);
     if (!text || declined(text)) {
       text = await scriptedHermes().ask("");
-      bus.emit({ kind: "home_agent", actor: "hermes", data: { usedFallback: true, why: "no quiso escribir el aviso" } });
+      bus.emit({ kind: "home_agent", actor: id, data: { usedFallback: true, why: "no quiso escribir el aviso" } });
     }
-    const env = signMessage({ id: randomUUID(), from: "hermes", to: "neo", taskId, type: "info", topic: "other", body: { text }, sentAt: new Date().toISOString() }, ids.hermes.privateKey);
+    const env = signMessage({ id: randomUUID(), from: id, to: "neo", taskId, type: "info", topic: "other", body: { text }, sentAt: new Date().toISOString() }, identity.privateKey);
     const { allowed, category } = await neo.receive(env);
     if (allowed) return 0;
-    say("neo", "hermes", `No pasas: ${category && category !== "limpio" ? `es ${CATEGORY[category] ?? category}` : "no te conozco"}.`);
+    say("neo", id, `No pasas: ${category && category !== "limpio" ? `es ${CATEGORY[category] ?? category}` : "no te conozco"}.`);
     return 1;
   }
 
@@ -143,21 +151,21 @@ export async function runCompras(deps: ComprasDeps, request: string = REQUEST): 
       const { product, maxPrice, site } = await ask(muse, prompt, RequestSchema, () => spare);
       return { wanted: product ? { product, maxPrice: maxPrice ?? null, site: site ?? null } : null };
     })
-    // 2. Muse goes out to the internet. The search is what wakes Hermes up; its spam arrives meanwhile.
+    // 2. Muse goes out to the internet. The search is what wakes every Hermes up; their spam arrives meanwhile.
     .addNode("search", async (s: S) => {
       const wanted = s.wanted!;
       bus.emit({ kind: "search", actor: "muse", data: { ...wanted } });
-      const [found, blocked] = await Promise.all([
+      const [found, ...stopped] = await Promise.all([
         market.search(wanted).catch(() => {
           throw new Error("La búsqueda en internet no respondió. Intenta otra vez."); // the cause may hold local paths: it is in the server log
         }),
-        spam(wanted.product),
+        ...strangers.map((s) => spam(wanted.product, s)),
       ]);
       const listings = await compare(wanted.product, found, deps.comparador);
       for (const l of listings) bus.emit({ kind: "listing", actor: neo.id, data: { ...l } });
       const passed = listings.filter((l) => !l.reason).length;
       bus.emit({ kind: "filtered", actor: neo.id, data: { passed, stopped: listings.length - passed } });
-      return { listings, blocked };
+      return { listings, blocked: stopped.reduce((a, b) => a + b, 0) };
     })
     // 3. Muse chooses among what passed. Neo only stops to ask when everything is over your cap.
     .addNode("choose", async (s: S) => {
@@ -206,9 +214,9 @@ export async function runCompras(deps: ComprasDeps, request: string = REQUEST): 
     return { result: { ...out, summary: summary.text } };
   }
 
-  const cards = [...Object.values(ids).map((i) => i.card), { id: "muse", owner: "Tu Muse", vendor: "muse" as Vendor, kind: "personal" as const }];
+  const cards = [...known, { id: "muse", owner: "Tu Muse", vendor: "muse" as Vendor, kind: "personal" as const }];
   // An agent that carries an app's name but is being played by Claude says so on screen.
-  const standIn = (id: string) => (id === "hermes" && hermes.vendor !== "hermes") || (id === "muse" && muse.vendor !== "muse");
+  const standIn = (id: string) => hermes.some((h) => h.id === id && h.vendor !== "hermes") || (id === "muse" && muse.vendor !== "muse");
   bus.emit({ kind: "roster", actor: neo.id, data: { agents: cards.map(({ id, owner, vendor, kind }) => ({ id, owner, vendor, kind, ...(standIn(id) ? { simulated: true } : {}) })) } });
 
   // The owner question is a graph interrupt: ask the human, then resume the graph with the answer.

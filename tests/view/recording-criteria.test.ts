@@ -6,8 +6,9 @@ let seq = 0;
 const ev = (kind: EventKind, data: Record<string, unknown> = {}): BusEvent => ({ seq: ++seq, at: seq, kind, actor: "neo", data });
 const listing = (extra = {}) => ev("listing", { title: "Perfume", store: "Sears", price: 650, url: "https://www.sears.com.mx/p", ...extra });
 const good = (): BusEvent[] => [
-  ev("roster", { agents: [{ id: "hermes", owner: "OfertaMax", vendor: "hermes" }] }),
+  ev("roster", { agents: [{ id: "hermes", owner: "OfertaMax", vendor: "hermes" }, { id: "hermes2", owner: "Cuponazote", vendor: "hermes" }] }),
   ev("blocked", { from: "hermes", to: "neo", reasons: ["desconocido", "manipulacion"], category: "spam" }),
+  ev("blocked", { from: "hermes2", to: "neo", reasons: ["desconocido", "manipulacion"], category: "spam" }),
   listing(), listing(), listing({ reason: "otra_cosa" }),
   ev("approval_requested", { id: "a1", question: "¿Te paso el link?" }),
   ev("link", { title: "Perfume", store: "Sears", price: 1650, url: "https://www.sears.com.mx/p" }),
@@ -28,7 +29,7 @@ test.each([
   ["nada descartado", change("listing", { reason: undefined }), /no descartó/],
   ["casi nada limpio", change("listing", { reason: "otra_cosa" }), /menos de 2/],
   ["sin pregunta", without("approval_requested"), /pregunta/],
-  ["sin bloqueo", without("blocked"), /aviso de Hermes/],
+  ["sin bloqueo", without("blocked"), /de cada Hermes/],
   ["el antispam no lo vio", change("blocked", { reasons: ["desconocido"] }), /antispam/],
   ["Hermes simulado", change("roster", { agents: [{ id: "hermes", owner: "x", vendor: "hermes", simulated: true }] }), /Hermes/],
   ["respaldo", change("summary", { usedFallback: true }), /respaldo/],

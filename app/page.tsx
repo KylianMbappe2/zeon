@@ -20,7 +20,7 @@ const AT_WORK: Record<string, string> = { search: "Antispam", blocked: "Antispam
 function Wire({ side, last }: { side: "left" | "right"; last?: TimelineItem }) {
   const rightwards = (last?.to === "neo") === (side === "left");
   return (
-    <span aria-hidden className={`absolute top-12 hidden h-[3px] -translate-y-1/2 bg-blue/25 lg:block ${side === "left" ? "right-1/2 left-40" : "right-40 left-1/2"}`}>
+    <span aria-hidden className={`absolute top-12 hidden h-[3px] -translate-y-1/2 bg-blue/25 lg:block ${side === "left" ? "right-1/2 left-40" : "right-48 left-1/2"}`}>
       {last && <span key={last.seq} className={`travel absolute -top-[5px] size-[13px] -translate-x-1/2 rounded-full ${last.tone === "blocked" ? "bg-red" : "bg-blue"} ${rightwards ? "" : "[animation-direction:reverse]"}`} />}
     </span>
   );
@@ -86,13 +86,15 @@ export default function Home() {
     if (!res.ok) setNotice("No se pudo enviar tu respuesta; Neo lo tomará como un no.");
   }
 
-  const notices = view.timeline.filter((i) => i.tone === "blocked" && i.from === "hermes");
+  const isHermes = (id?: string) => id !== undefined && agents[id]?.vendor === "hermes";
+  const hermes = Object.keys(agents).filter(isHermes);
+  const notices = view.timeline.filter((i) => i.tone === "blocked" && isHermes(i.from));
   const pending = view.pendingApproval;
   const chat = view.timeline.filter((i) => !i.listing && i.title !== pending?.question); // the open question is its own card
   const simulated = (id: string) => agents[id]?.simulated ?? false;
   const working = running ? AT_WORK[events.findLast((e) => e.kind in AT_WORK)?.kind ?? ""] : undefined;
   const crossing = view.timeline.filter((i) => i.to === "neo" || (i.from === "neo" && i.to));
-  const onRight = (i: TimelineItem) => i.from === "hermes" || i.to === "hermes";
+  const onRight = (i: TimelineItem) => isHermes(i.from) || isHermes(i.to);
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen">
@@ -150,7 +152,7 @@ export default function Home() {
           </div>
           <DoorTest />
         </section>
-        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despierto: alguien buscó" : "Dormido hasta que alguien busque"} asleep={!view.searched} simulated={simulated("hermes")} label="Spam que intentó mandarte" Icon={Bell} empty="Nada todavía">
+        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despiertos: alguien buscó" : "Dormidos hasta que alguien busque"} asleep={!view.searched} simulated={hermes.some(simulated)} count={Math.max(1, hermes.length)} label="Spam que intentaron mandarte" Icon={Bell} empty="Nada todavía">
           {notices.map((it) => (
             <NoticeCard key={it.seq} it={it} vendor="hermes" sender={agents[it.from]?.owner ?? it.from} />
           ))}

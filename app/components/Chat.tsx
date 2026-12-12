@@ -12,7 +12,7 @@ export function Chat({ items, agents, working, children }: { items: TimelineItem
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); // returns a Promise in recent Chrome: keep it out of the cleanup slot
   });
-  const who = (id: string) => `${agents[id]?.vendor === "hermes" ? "Hermes" : (agents[id]?.owner ?? id)}${agents[id]?.usedFallback ? " · respaldo" : ""}`;
+  const who = (id: string) => `${agents[id]?.vendor === "hermes" ? `Hermes · ${agents[id].owner}` : (agents[id]?.owner ?? id)}${agents[id]?.usedFallback ? " · respaldo" : ""}`;
 
   if (items.length === 0 && Children.toArray(children).length === 0) {
     return (

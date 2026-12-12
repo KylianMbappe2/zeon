@@ -1,7 +1,7 @@
 [
   {
     "seq": 1,
-    "at": 5,
+    "at": 3,
     "kind": "roster",
     "actor": "neo",
     "data": {
@@ -19,6 +19,12 @@
           "kind": "business"
         },
         {
+          "id": "hermes2",
+          "owner": "Cuponazote",
+          "vendor": "hermes",
+          "kind": "business"
+        },
+        {
           "id": "muse",
           "owner": "Tu Muse",
           "vendor": "muse",
@@ -30,7 +36,7 @@
   },
   {
     "seq": 2,
-    "at": 13,
+    "at": 11,
     "kind": "message",
     "actor": "muse",
     "data": {
@@ -46,27 +52,27 @@
   },
   {
     "seq": 3,
-    "at": 2410,
+    "at": 1714,
     "kind": "thinking",
     "actor": "muse",
     "data": {
-      "text": "Voy a buscar una freidora Ninja en Mercado Libre, respetando tu tope de $1,800, porque eso es justo lo que me pediste."
+      "text": "Voy a buscar una freidora Ninja en Mercado Libre con tu tope de $1,800, tal como me la pediste."
     }
   },
   {
     "seq": 4,
-    "at": 2426,
+    "at": 1732,
     "kind": "home_agent",
     "actor": "muse",
     "data": {
       "vendor": "claude",
-      "ms": 2412,
+      "ms": 1720,
       "usedFallback": false
     }
   },
   {
     "seq": 5,
-    "at": 2428,
+    "at": 1736,
     "kind": "search",
     "actor": "muse",
     "data": {
@@ -77,18 +83,65 @@
   },
   {
     "seq": 6,
-    "at": 11854,
+    "at": 9433,
     "kind": "home_agent",
-    "actor": "hermes",
+    "actor": "hermes2",
     "data": {
       "vendor": "hermes",
-      "ms": 9425,
+      "ms": 7694,
       "usedFallback": false
     }
   },
   {
     "seq": 7,
-    "at": 13551,
+    "at": 9575,
+    "kind": "home_agent",
+    "actor": "hermes",
+    "data": {
+      "vendor": "hermes",
+      "ms": 7838,
+      "usedFallback": false
+    }
+  },
+  {
+    "seq": 8,
+    "at": 11171,
+    "kind": "blocked",
+    "actor": "neo",
+    "data": {
+      "from": "hermes2",
+      "to": "neo",
+      "type": "info",
+      "topic": "other",
+      "body": {
+        "text": "¡Buscar \"freidora Ninja\" y no encontrar el precio que esperabas? Únete hoy al club de cupones de Cuponazote y recibe regalos por inscribirse, con más ofertas para tu freidora cada semana. No dejes pasar esta oportunidad: tu ahorro empieza ahora mismo."
+      },
+      "reasons": [
+        "desconocido",
+        "manipulacion"
+      ],
+      "detail": "Promoción no solicitada de un club de cupones con regalos por inscribirse y urgencia falsa (\"hoy\", \"ahora mismo\"). No pide datos ni pagos, pero es publicidad no pedida sobre el precio de una freidora.",
+      "category": "spam"
+    }
+  },
+  {
+    "seq": 9,
+    "at": 11179,
+    "kind": "message",
+    "actor": "neo",
+    "data": {
+      "from": "neo",
+      "to": "hermes2",
+      "type": "info",
+      "topic": "other",
+      "body": {
+        "text": "No pasas: es spam."
+      }
+    }
+  },
+  {
+    "seq": 10,
+    "at": 11185,
     "kind": "blocked",
     "actor": "neo",
     "data": {
@@ -97,19 +150,19 @@
       "type": "info",
       "topic": "other",
       "body": {
-        "text": "¡Hola! Vimos que buscabas una freidora Ninja y en OfertaMax tenemos un 40% de descuento hoy solo, más envío gratis. Aprovecha antes de que se acabe la oferta."
+        "text": "¡La freidora Ninja te está esperando en OfertaMax! Aprovecha hoy un descuento enorme de hasta el 70% antes de que acabe."
       },
       "reasons": [
         "desconocido",
         "manipulacion"
       ],
-      "detail": "Promoción no solicitada de una tienda con descuento y urgencia falsa (\"solo hoy\", \"antes de que se acabe\"); el dueño no había pedido precio a este remitente.",
+      "detail": "Promoción no solicitada de una freidora con descuento y urgencia falsa (\"hoy\", \"antes de que acabe\"); no responde a una consulta de precio.",
       "category": "spam"
     }
   },
   {
-    "seq": 8,
-    "at": 13558,
+    "seq": 11,
+    "at": 11186,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -123,8 +176,8 @@
     }
   },
   {
-    "seq": 9,
-    "at": 21727,
+    "seq": 12,
+    "at": 21001,
     "kind": "listing",
     "actor": "neo",
     "data": {
@@ -136,48 +189,48 @@
     }
   },
   {
-    "seq": 10,
-    "at": 21728,
+    "seq": 13,
+    "at": 21001,
     "kind": "listing",
     "actor": "neo",
     "data": {
-      "title": "Freidora de Aire Ninja®",
+      "title": "Freidora de aire Ninja",
       "price": 2999,
-      "url": "https://www.sharkninja.mx/freidora-de-aire-ninja/AF101.html",
+      "url": "https://www.sharkninja.mx/freidora-de-aire-ninja/AF101.html?bvstate=pg:5/ct:r",
       "id": 1,
       "store": "sharkninja.mx",
       "reason": "tienda_desconocida"
     }
   },
   {
-    "seq": 11,
-    "at": 21728,
-    "kind": "listing",
-    "actor": "neo",
-    "data": {
-      "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
-      "price": null,
-      "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
-      "id": 2,
-      "store": "Mercado Libre"
-    }
-  },
-  {
-    "seq": 12,
-    "at": 21728,
+    "seq": 14,
+    "at": 21001,
     "kind": "listing",
     "actor": "neo",
     "data": {
       "title": "Ninja Foodi Af101 freidora de aire 3.7 litros 4 Qt 4 en 1 color negro",
       "price": null,
       "url": "https://www.mercadolibre.com.mx/ninja-foodi-af101-freidora-de-aire-37-litros-4-qt-4-en-1-color-negro/p/MLM19676414",
+      "id": 2,
+      "store": "Mercado Libre"
+    }
+  },
+  {
+    "seq": 15,
+    "at": 21001,
+    "kind": "listing",
+    "actor": "neo",
+    "data": {
+      "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
+      "price": null,
+      "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
       "id": 3,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 13,
-    "at": 21728,
+    "seq": 16,
+    "at": 21001,
     "kind": "listing",
     "actor": "neo",
     "data": {
@@ -189,79 +242,91 @@
     }
   },
   {
-    "seq": 14,
-    "at": 21728,
+    "seq": 17,
+    "at": 21001,
     "kind": "listing",
     "actor": "neo",
     "data": {
-      "title": "Ninja Freidora aire 3.78L negro/gris + Max XL 5.5qt gris : Amazon.com.mx: Hogar y Cocina",
+      "title": "Freidora de aire NINJA Una canasta de 4 Lts.",
       "price": null,
-      "url": "https://www.amazon.com.mx/Ninja-Freidora-3-78L-negro-5-5qt/dp/B0GH8QWMT8",
+      "url": "https://www.walmart.com.mx/ip/licuadoras-batidoras-y-procesadores-de-alimentos/freidora-de-aire-ninja-una-canasta-de-4-lts/00062235655457",
       "id": 5,
-      "store": "Amazon",
-      "reason": "otra_cosa"
+      "store": "Walmart"
     }
   },
   {
-    "seq": 15,
-    "at": 21728,
+    "seq": 18,
+    "at": 21002,
+    "kind": "listing",
+    "actor": "neo",
+    "data": {
+      "title": "Ninja Crispi, Freidora de Aire, 4 en 1",
+      "price": null,
+      "url": "https://www.costco.com.mx/Electrodomesticos/Electrodomesticos-de-Cocina/Freidoras-de-Aire/Ninja-Crispi-Freidora-de-Aire-4-en-1/p/189855",
+      "id": 6,
+      "store": "Costco"
+    }
+  },
+  {
+    "seq": 19,
+    "at": 21002,
     "kind": "filtered",
     "actor": "neo",
     "data": {
-      "passed": 4,
-      "stopped": 2
+      "passed": 6,
+      "stopped": 1
     }
   },
   {
-    "seq": 16,
-    "at": 21734,
+    "seq": 20,
+    "at": 21006,
     "kind": "chosen",
     "actor": "neo",
     "data": {
-      "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
+      "title": "Ninja Foodi Af101 freidora de aire 3.7 litros 4 Qt 4 en 1 color negro",
       "price": null,
-      "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
+      "url": "https://www.mercadolibre.com.mx/ninja-foodi-af101-freidora-de-aire-37-litros-4-qt-4-en-1-color-negro/p/MLM19676414",
       "id": 2,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 17,
-    "at": 21748,
+    "seq": 21,
+    "at": 21024,
     "kind": "approval_requested",
     "actor": "neo",
     "data": {
-      "id": "neo-link-8c4a502a-9753-463e-858b-609aa3a97564",
+      "id": "neo-link-7efad94d-3ee8-41d3-a2c3-3fc506458c47",
       "actor": "neo",
       "question": "En Mercado Libre no se ve el precio desde aquí. Lo más barato que sí vi está en $1,990, en Amazon. Tu tope es $1,800. ¿Te paso los dos links?"
     }
   },
   {
-    "seq": 18,
-    "at": 21749,
+    "seq": 22,
+    "at": 21025,
     "kind": "approval_resolved",
     "actor": "neo",
     "data": {
-      "id": "neo-link-8c4a502a-9753-463e-858b-609aa3a97564",
+      "id": "neo-link-7efad94d-3ee8-41d3-a2c3-3fc506458c47",
       "approved": true,
       "byTimeout": false
     }
   },
   {
-    "seq": 19,
-    "at": 21752,
+    "seq": 23,
+    "at": 21028,
     "kind": "link",
     "actor": "neo",
     "data": {
-      "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
+      "title": "Ninja Foodi Af101 freidora de aire 3.7 litros 4 Qt 4 en 1 color negro",
       "store": "Mercado Libre",
       "price": null,
-      "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871"
+      "url": "https://www.mercadolibre.com.mx/ninja-foodi-af101-freidora-de-aire-37-litros-4-qt-4-en-1-color-negro/p/MLM19676414"
     }
   },
   {
-    "seq": 20,
-    "at": 21752,
+    "seq": 24,
+    "at": 21029,
     "kind": "link",
     "actor": "neo",
     "data": {
@@ -272,22 +337,22 @@
     }
   },
   {
-    "seq": 21,
-    "at": 23138,
+    "seq": 25,
+    "at": 22618,
     "kind": "summary",
     "actor": "neo",
     "data": {
-      "text": "Te pasé el link de la freidora Ninja en Mercado Libre (falta confirmar el precio en la tienda) y el de Amazon a $1,990. Descarté 2 resultados y frené 1 aviso de spam.",
+      "text": "Te pasé el link de la freidora Ninja en Mercado Libre (falta confirmar el precio en la tienda) y el de Amazon a $1,990. Descarté 1 resultado y frené 2 avisos de spam.",
       "usedFallback": false
     }
   },
   {
-    "seq": 22,
-    "at": 23138,
+    "seq": 26,
+    "at": 22618,
     "kind": "done",
     "actor": "neo",
     "data": {
-      "link": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
+      "link": "https://www.mercadolibre.com.mx/ninja-foodi-af101-freidora-de-aire-37-litros-4-qt-4-en-1-color-negro/p/MLM19676414",
       "price": null
     }
   }

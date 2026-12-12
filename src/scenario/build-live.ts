@@ -11,7 +11,7 @@ import type { Bus } from "../core/bus";
 import { createAntispam } from "../core/specialists/antispam";
 import type { Llm } from "../llm/claude";
 import { createClaudeCodeLlm, type ClaudeCodeOptions } from "../llm/claude-code";
-import { scriptedHermes, scriptedMuse, type ComprasDeps } from "./compras";
+import { scriptedHermes, scriptedMuse, STRANGERS, type ComprasDeps } from "./compras";
 
 declare global {
   // shared across Next route modules, which may not share module state
@@ -49,17 +49,20 @@ export function buildLiveDeps(
     ? withProfile(createMuseAgent({ id: "muse", authPath: MUSE_AUTH, preset: "empty" }), profile)
     : createClaudeHomeAgent({ id: "muse", profile, llm: { structured: (args) => aloud.structured({ ...args, system: `${args.system}\n\n${THINK_ALOUD}` }) } });
 
-  // The stranger runs on Hermes Agent when a provider is configured; otherwise Claude plays it too.
+  // The strangers run on Hermes Agent when a provider is configured; otherwise Claude plays them too.
   const { ZEON_HERMES_PROVIDER: provider, ZEON_HERMES_MODEL: model } = process.env;
   const config = (opts.hermesConfig ?? (() => (provider && model ? { provider, model } : undefined)))();
-  const stranger: HomeAgent = config ? createHermesAgent({ id: "hermes", timeoutMs: 20_000, ...config }) : createClaudeHomeAgent({ id: "hermes", profile: "", llm: llm("hermes", { model: "haiku" }) });
+  const stranger = (id: string): HomeAgent => {
+    const agent = config ? createHermesAgent({ id, timeoutMs: 20_000, ...config }) : createClaudeHomeAgent({ id, profile: "", llm: llm(id, { model: "haiku" }) });
+    return withFallback(agent, scriptedHermes(id), 25_000, used(agent));
+  };
 
   const approvals = createApprovalGate(bus, { timeoutMs: 120_000 });
   globalThis.__zeonApprovals = approvals;
 
   return {
     muse: withFallback(yours, scriptedMuse(), 45_000, used(yours)),
-    hermes: withFallback(stranger, scriptedHermes(), 25_000, used(stranger)),
+    hermes: STRANGERS.map((s) => stranger(s.id)),
     market: createWebMarket((onToolResult) => llm("buscador", { tools: ["WebSearch"], onToolResult, timeoutMs: 90_000 })),
     comparador: llm("comparador", { model: "haiku" }),
     llm: llm("notario"),

@@ -5,24 +5,28 @@ import { money } from "@/src/core/money";
 import type { ListingView, TimelineItem } from "@/src/view/view-state";
 import { AppIcon } from "./icons";
 
-/** One agent beside Neo: its app icon, who it is, and what it brought or tried to send. */
-export function Pillar({ vendor, name, role, simulated, asleep = false, label, Icon, empty, children }: {
-  vendor: Vendor; name: string; role: string; simulated: boolean; asleep?: boolean;
+/** One agent beside Neo, or several of the same app: its icon, who it is, and what it brought or tried to send. */
+export function Pillar({ vendor, name, role, simulated, count = 1, asleep = false, label, Icon, empty, children }: {
+  vendor: Vendor; name: string; role: string; simulated: boolean; count?: number; asleep?: boolean;
   label: string; Icon: LucideIcon; empty: string; children: ReactNode[];
 }) {
   return (
     <section aria-label={name} className="relative flex min-h-0 flex-col px-5 pt-4 pb-5">
       <div className="relative flex flex-col items-center text-center">
-        <span className="relative rounded-[24%] bg-bg">
-          <span className={`block transition-opacity duration-700 ${asleep ? "opacity-45" : ""}`}>
-            <AppIcon vendor={vendor} size={64} />
-          </span>
-          {asleep && (
-            <span className="absolute -right-2 -bottom-1.5 grid size-7 place-items-center rounded-full border-[3px] border-bg bg-ink text-white">
-              <Moon aria-hidden className="size-3.5" fill="currentColor" />
+        <div className="flex gap-4">
+          {Array.from({ length: count }, (_, i) => (
+            <span key={i} className="relative rounded-[24%] bg-bg">
+              <span className={`block transition-opacity duration-700 ${asleep ? "opacity-45" : ""}`}>
+                <AppIcon vendor={vendor} size={64} />
+              </span>
+              {asleep && (
+                <span className="absolute -right-2 -bottom-1.5 grid size-7 place-items-center rounded-full border-[3px] border-bg bg-ink text-white">
+                  <Moon aria-hidden className="size-3.5" fill="currentColor" />
+                </span>
+              )}
             </span>
-          )}
-        </span>
+          ))}
+        </div>
         <h2 className="mt-2.5 text-[17px] leading-tight font-semibold">{name}</h2>
         <p className="mt-0.5 text-[13px] text-ink-3">
           {role}

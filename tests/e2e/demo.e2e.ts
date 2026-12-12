@@ -12,11 +12,11 @@ const links = recorded.timeline.flatMap((i) => i.link ?? []);
 const price = money(links.find((l) => l.price !== null)!.price!);
 
 // E2E-01: the recorded run plays back offline with every beat of the demo on screen.
-test("E2E-01 repetición: tres agentes conversan, spam frenado, aprobación, link limpio y bitácora", { timeout: 120_000 }, async ({ app, screen, browser }) => {
+test("E2E-01 repetición: los agentes conversan, spam frenado, aprobación, link limpio y bitácora", { timeout: 120_000 }, async ({ app, screen, browser }) => {
   await app.open("/");
   const muse = screen.getByRole("region", "Tu Muse");
   const hermes = screen.getByRole("region", "Hermes");
-  // before starting, whoever is a stand-in already says so, and Hermes sleeps
+  // before starting, whoever is a stand-in already says so, and both Hermes sleep
   for (const [pillar, id] of [[muse, "muse"], [hermes, "hermes"]] as const) if (recorded.agents[id].simulated) await expect(pillar).toContainText(/simulado/i);
   await expect(hermes).toContainText("Dormido");
   const subagents = screen.getByRole("list", "Subagentes");
@@ -29,7 +29,7 @@ test("E2E-01 repetición: tres agentes conversan, spam frenado, aprobación, lin
   await screen.getByRole("radio", "Repetición").check();
   await screen.getByRole("button", "Reproducir").tap();
 
-  // your request opens the conversation and wakes Hermes; Neo stops to ask you because it is over your cap
+  // your request opens the conversation and wakes both Hermes; Neo stops to ask you because it is over your cap
   const chat = screen.getByRole("list", "Conversación");
   await expect(chat).toContainText(request);
   await expect(hermes).toContainText("Despierto", { timeout: 20_000 });
@@ -49,8 +49,9 @@ test("E2E-01 repetición: tres agentes conversan, spam frenado, aprobación, lin
   // everything Muse found is in sight; what Neo discarded says why
   await expect(muse.getByText("Pasa", { exact: true })).toHaveCount(listings.filter((l) => !l.reason).length);
   await expect(muse.getByText("Descartado · ", { exact: false })).toHaveCount(listings.filter((l) => l.reason).length);
-  await expect(hermes.getByText("Frenado", { exact: false })).toHaveCount(1);
-  // the three agents talk to each other
+  await expect(hermes.getByText("Frenado", { exact: false })).toHaveCount(recorded.blockedCount);
+  for (const a of Object.values(recorded.agents).filter((a) => a.vendor === "hermes")) await expect(hermes).toContainText(a.owner);
+  // the agents talk to each other
   for (const line of ["Tu Muse → Neo", "Neo → Tu Muse", "Neo → Hermes", "Neo frenó un aviso de Hermes"]) await expect(chat).toContainText(line);
   await expect(screen.getByRole("button", "Reproducir")).toBeEnabled();
 
