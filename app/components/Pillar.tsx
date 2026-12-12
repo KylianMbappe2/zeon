@@ -4,6 +4,9 @@ import type { AgentView, TimelineItem } from "@/src/view/view-state";
 import { AppIcon, VENDOR_NAME } from "./icons";
 
 /** An outside agent beside the embassy: who it is, and what it tried to send. */
+// The antispam answers with plain-ASCII labels; show them in written Spanish.
+const CATEGORY: Record<string, string> = { inyeccion: "inyección", suplantacion: "suplantación" };
+
 export function Pillar({ vendor, side, agents, blocked }: { vendor: Vendor; side: "left" | "right"; agents: Record<string, AgentView>; blocked: TimelineItem[] }) {
   const name = VENDOR_NAME[vendor];
   const simulated = Object.values(agents).some((a) => a.vendor === vendor && a.simulated);
@@ -28,10 +31,10 @@ export function Pillar({ vendor, side, agents, blocked }: { vendor: Vendor; side
         {stopped ? (
           blocked.map((it) => (
             <article key={it.seq} className="rounded-xl border border-signal/50 bg-signal/5 p-4">
-              <p className="label-caps flex items-center gap-2 text-signal">
+              <p className="label-caps flex items-center gap-2 tracking-[0.08em]! text-signal">
                 <ShieldX aria-hidden className="size-3.5" /> Bloqueado en la puerta
               </p>
-              {it.category && <p className="mt-1 font-mono text-[11px] text-ink-3">Subagente antispam: {it.category}</p>}
+              {it.category && <p className="mt-1 font-mono text-[11px] text-ink-3">Subagente antispam: {CATEGORY[it.category] ?? it.category}</p>}
               {it.quote && <p className="mt-3 text-sm leading-relaxed text-ink-3 italic">“{it.quote}”</p>}
               <p className="mt-3 text-xs leading-relaxed text-signal">{it.detail}</p>
             </article>
