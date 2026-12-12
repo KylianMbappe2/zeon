@@ -128,7 +128,7 @@ export default function Home() {
           </div>
           <NegotiationTable n={view.negotiation} />
           <div className="relative min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_24px)]">
-            <Chat items={chat} agents={agents}>
+            <Chat items={chat} agents={agents} working={running && !pending && !view.summary}>
               {pending && <ApprovalCard approval={pending} replay={mode === "replay"} onAnswer={answer} />}
               {view.summary && <SummaryPanel summary={view.summary} blocked={view.blockedCount} />}
             </Chat>

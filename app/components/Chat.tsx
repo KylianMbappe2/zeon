@@ -7,7 +7,7 @@ import { DecisionChip } from "./DecisionChip";
 import { AppIcon, ROLE } from "./icons";
 
 /** The run as a conversation: what you say on the right, what the agents say and think on the left. */
-export function Chat({ items, agents, children }: { items: TimelineItem[]; agents: Record<string, AgentView>; children?: ReactNode }) {
+export function Chat({ items, agents, working, children }: { items: TimelineItem[]; agents: Record<string, AgentView>; working?: boolean; children?: ReactNode }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); // returns a Promise in recent Chrome: keep it out of the cleanup slot
@@ -55,6 +55,17 @@ export function Chat({ items, agents, children }: { items: TimelineItem[]; agent
         )}
       </ol>
       {children}
+      {working && (
+        // live calls can leave a few quiet seconds: show the embassy is still on it
+        <p role="status" className="flex items-center gap-2 pl-10 text-xs text-ink-3">
+          <span aria-hidden className="flex gap-1">
+            {[0, 150, 300].map((d) => (
+              <span key={d} className="size-1 rounded-full bg-ink-3 motion-safe:animate-pulse" style={{ animationDelay: `${d}ms` }} />
+            ))}
+          </span>
+          Tu embajada está trabajando…
+        </p>
+      )}
       <div ref={end} />
     </div>
   );
