@@ -39,8 +39,8 @@ describe("runCompras", () => {
     const offers = of("message").filter((m) => m.from === "neo" && m.to === "bazar").map((m) => (m.body as { text: string }).text);
     expect(offers[0]).toBe("Busco Busca perfume Voyage. Lo más barato que vi está en $650, en Sears. ¿Me lo dejas en $480?");
     expect(offers.join()).not.toContain("600");
-    expect(of("approval_requested")).toEqual([expect.objectContaining({ question: "Bazar Demo acepta $590. En internet lo más barato que vi está en $650, en Sears. ¿Cierro el trato?", yes: "Sí, cierra el trato" })]);
-    expect(of("deal")).toEqual([{ store: "Bazar Demo", price: 590 }]);
+    expect(of("approval_requested")).toEqual([expect.objectContaining({ question: "Hogarela acepta $590. En internet lo más barato que vi está en $650, en Sears. ¿Cierro el trato?", yes: "Sí, cierra el trato" })]);
+    expect(of("deal")).toEqual([{ store: "Hogarela", price: 590 }]);
     expect(of("link")).toHaveLength(1);
     expect(of("summary")[0].text).toContain("$590");
   });

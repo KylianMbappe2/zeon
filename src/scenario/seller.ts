@@ -3,8 +3,8 @@ import { createScriptedAgent, extractJson, type HomeAgent } from "../adapters/ho
 import { money } from "../core/money";
 import { pricesIn } from "../core/specialists/negotiator";
 
-/** The shop whose agent Neo haggles with. Invented, and its name says so. */
-export const SELLER = { id: "bazar", owner: "Bazar Demo" };
+/** The shop whose agent Neo haggles with. Invented: the README says so. */
+export const SELLER = { id: "bazar", owner: "Hogarela" };
 
 /** What the shop asks at first, and the least it takes: its own secret, never on the bus. Both follow the real market price. */
 export const pricing = (market: number) => ({ list: Math.round(market), floor: Math.ceil((market * 0.85) / 10) * 10 });

@@ -19,8 +19,8 @@ test("con dos links nombra las dos tiendas y exige el precio que sí se vio", as
 });
 
 test("un trato va primero y su precio es el que no puede faltar", async () => {
-  const dealt = { ...facts, deal: { store: "Bazar Demo", price: 950 } };
-  expect((await summarize(dealt, broken)).text).toMatch(/^Acordé \$950 con Bazar Demo\. Perfume en Sears/);
+  const dealt = { ...facts, deal: { store: "Hogarela", price: 950 } };
+  expect((await summarize(dealt, broken)).text).toMatch(/^Acordé \$950 con Hogarela\. Perfume en Sears/);
   expect((await summarize(dealt, fakeLlm(() => ({ text: "Perfume en Sears por $1,080." })))).usedFallback).toBe(true);
 });
 

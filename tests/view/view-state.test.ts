@@ -38,7 +38,7 @@ describe("reduceEvents", () => {
     const said = (from: string, to: string, price: number) => ev("message", { from, to, body: { price, text: "x" } });
     const steps = [roster, ev("negotiation", { with: "bazar", price: 1990 }), said("neo", "bazar", 1620), said("bazar", "neo", 1850)];
     expect(reduceEvents(steps).negotiation).toEqual({ with: "bazar", start: 1990, price: 1850, closed: false });
-    expect(reduceEvents([...steps, ev("deal", { store: "Bazar Demo", price: 1850 })]).negotiation?.closed).toBe(true);
+    expect(reduceEvents([...steps, ev("deal", { store: "Hogarela", price: 1850 })]).negotiation?.closed).toBe(true);
   });
 
   test("la pregunta queda pendiente hasta la respuesta; el silencio se distingue de un no", () => {

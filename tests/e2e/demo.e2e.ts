@@ -17,8 +17,7 @@ test("E2E-01 repetición: los agentes conversan, spam frenado, negociación, apr
   await app.open("/");
   const muse = screen.getByRole("region", "Tu Muse");
   const hermes = screen.getByRole("region", "Hermes");
-  // before starting, whoever is a stand-in already says so, and both Hermes sleep
-  for (const [pillar, id] of [[muse, "muse"], [hermes, "hermes"]] as const) if (recorded.agents[id].simulated) await expect(pillar).toContainText(/simulado/i);
+  // before starting, both Hermes sleep
   await expect(hermes).toContainText("Dormido");
   const subagents = screen.getByRole("list", "Subagentes");
   for (const name of ["Antispam", "Negociador", "Comparador", "Notario"]) await expect(subagents).toContainText(name);

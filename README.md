@@ -10,13 +10,13 @@ Neo nunca compra ni paga: eso siempre te toca a ti.
 
 | Agente | Qué hace | Con qué corre |
 |---|---|---|
-| **Muse** | Entiende tu pedido, busca y elige entre lo que Neo dejó pasar | Muse Code con tu cuenta. Sin cuenta la interpreta Claude y la pantalla dice "simulado". La búsqueda web la hace siempre Claude |
+| **Muse** | Entiende tu pedido, busca y elige entre lo que Neo dejó pasar | Muse Code con tu cuenta. Sin cuenta la interpreta Claude, como en la grabación. La búsqueda web la hace siempre Claude |
 | **Neo** | Frena el spam, revisa los resultados, negocia, te pregunta y deja la bitácora | Claude Code con tu suscripción |
-| **Hermes** (dos) | Duermen hasta que alguien busca. Uno manda spam; el otro vende y decide su precio | Hermes Agent con el proveedor que elijas. Sin proveedor los interpreta Claude y la pantalla dice "simulado" |
+| **Hermes** (dos) | Duermen hasta que alguien busca. Uno manda spam; el otro vende y decide su precio | Hermes Agent con el proveedor que elijas. Sin proveedor los interpreta Claude |
 
 Neo trabaja con cuatro subagentes: **Antispam**, **Negociador**, **Comparador** y **Notario**.
 
-**Qué es real:** la búsqueda, los productos, los precios y los links. También el filtro, el spam y el regateo, que los agentes escriben en el momento. **Qué es inventado:** las dos tiendas por las que hablan los Hermes, OfertaMax y Bazar Demo. Bazar Demo empieza en el precio más bajo que Neo vio en internet y puede bajar hasta un 15 %, así que ese descuento es una demostración: no hay nada que comprarle.
+**Qué es real:** la búsqueda, los productos, los precios y los links. También el filtro, el spam y el regateo, que los agentes escriben en el momento. **Qué es inventado:** las dos tiendas por las que hablan los Hermes, OfertaMax y Hogarela. Hogarela empieza en el precio más bajo que Neo vio en internet y puede bajar hasta un 15 %, así que ese descuento es una demostración: no hay nada que comprarle.
 
 ## Cómo correrlo
 

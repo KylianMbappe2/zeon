@@ -18,7 +18,7 @@ Usa **En vivo**. Si algo falla, cambia a **Repetición** y sigue hablando. A la 
 | Los dos Hermes despiertan. | "Estaban dormidos. Alguien buscó, y ya me quieren vender algo." |
 | Neo frena al primero. | "Neo no lo conoce y su antispam lo marca. No pasa." |
 | Aparecen los resultados. | "Neo revisa cada uno: de quién es el link, si es lo que pedí y si el precio tiene sentido." |
-| Neo negocia con el segundo. | "Este vende por una tienda de demostración. Neo usa el precio real de internet y nunca dice mi tope. Hermes decide el suyo." |
+| Neo negocia con el segundo. | "Este vende por una tienda. Hoy la tienda es inventada; pronto las tiendas tendrán su propio agente. Neo usa el precio real de internet y nunca dice mi tope. Hermes decide el suyo." |
 | Neo te pregunta. Pulsa **Sí, cierra el trato**. | "Me dice en cuánto quedó, cuánto cuesta en internet y me pregunta." |
 | Salen los links. Abre uno. | "Aquí están, limpios, para comparar. Neo no paga: eso me toca a mí." |
 | Abre **Pon a prueba a Neo**. | "Y no es actuado: díganme una estafa y la escribo." |
@@ -38,7 +38,7 @@ La investigación es del 2026-12-10, con fuentes mezcladas; no verificamos cómo
 
 ## Si preguntan
 
-- **¿Qué es simulado?** Muse la interpreta Claude cuando no hay sesión de Muse Code; la pantalla lo dice. OfertaMax y Bazar Demo son tiendas inventadas, así que el descuento es una demostración. La búsqueda, los links, los precios, Hermes y el filtro son reales.
+- **¿Qué es simulado?** Muse la interpreta Claude cuando no hay sesión de Muse Code. OfertaMax y Hogarela son tiendas inventadas, así que el descuento es una demostración. La búsqueda, los links, los precios, Hermes y el filtro son reales.
 - **¿Y si no hay trato?** Neo sigue como siempre: te da el link, o te pregunta si todo pasa de tu tope.
 - **¿Puede revelar mi tope?** El modelo que redacta las ofertas nunca lo recibe. El código fija cada monto.
 - **¿Es 100 % seguro?** No, ningún filtro lo es. "Limpio" quiere decir tienda conocida, sin rastreadores y el producto que pediste. Si el filtro falla, no deja pasar. Y pagar siempre te toca a ti.

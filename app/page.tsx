@@ -91,7 +91,6 @@ export default function Home() {
   const notices = view.timeline.filter((i) => i.tone === "blocked" && isHermes(i.from));
   const pending = view.pendingApproval;
   const chat = view.timeline.filter((i) => !i.listing && i.title !== pending?.question); // the open question is its own card
-  const simulated = (id: string) => agents[id]?.simulated ?? false;
   const working = running ? AT_WORK[events.findLast((e) => e.kind in AT_WORK)?.kind ?? ""] : undefined;
   const crossing = view.timeline.filter((i) => i.to === "neo" || (i.from === "neo" && i.to));
   const onRight = (i: TimelineItem) => isHermes(i.from) || isHermes(i.to);
@@ -105,7 +104,7 @@ export default function Home() {
       <div className="relative mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
         <Wire side="left" last={crossing.findLast((i) => !onRight(i))} />
         <Wire side="right" last={crossing.findLast(onRight)} />
-        <Pillar vendor="muse" name="Tu Muse" role="Compra por ti" simulated={simulated("muse")} label="Encontró en internet" Icon={Globe} empty="Aquí verás lo que encuentre">
+        <Pillar vendor="muse" name="Tu Muse" role="Compra por ti" label="Encontró en internet" Icon={Globe} empty="Aquí verás lo que encuentre">
           {view.timeline.flatMap((it) => (it.listing ? [<ListingCard key={it.seq} listing={it.listing} />] : []))}
         </Pillar>
         <section aria-labelledby="neo-title" className="order-first flex min-h-0 flex-col px-4 pt-2 pb-4 lg:order-none lg:px-0">
@@ -152,7 +151,7 @@ export default function Home() {
           </div>
           <DoorTest />
         </section>
-        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despiertos: alguien buscó" : "Dormidos hasta que alguien busque"} asleep={!view.searched} simulated={hermes.some(simulated)} count={Math.max(1, hermes.length)} label="Quieren venderte" Icon={Bell} empty="Nada todavía">
+        <Pillar vendor="hermes" name="Hermes" role={view.searched ? "Despiertos: alguien buscó" : "Dormidos hasta que alguien busque"} asleep={!view.searched} count={Math.max(1, hermes.length)} label="Quieren venderte" Icon={Bell} empty="Nada todavía">
           {notices.map((it) => (
             <NoticeCard key={it.seq} it={it} vendor="hermes" sender={agents[it.from]?.owner ?? it.from} />
           )).concat(view.negotiation ? [<HaggleCard key="trato" n={view.negotiation} vendor="hermes" seller={agents[view.negotiation.with]?.owner ?? ""} over={view.finished || Boolean(pending)} />] : [])}

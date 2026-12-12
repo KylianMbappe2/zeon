@@ -34,13 +34,13 @@ Una sola pantalla: tu Muse a la izquierda, Neo en medio y los dos Hermes a la de
 
 **En el producto conversan tres agentes:**
 
-- **Muse** entiende tu pedido y elige. En la grabación la interpreta Claude y la pantalla lo dice ("simulado"). Con una sesión de Muse Code corre la real. La búsqueda web la hace Claude.
+- **Muse** entiende tu pedido y elige. En esta versión la interpreta Claude; con una sesión de Muse Code corre la real. La búsqueda web la hace Claude.
 - **Neo** corre en Claude Code, con cuatro subagentes: *Antispam* (lee lo que mandan otros agentes; no tiene herramientas y solo responde con etiquetas), *Negociador* (redacta cada oferta; el monto lo fija el código), *Comparador* (dice si cada resultado es lo que pediste) y *Notario*.
 - **Hermes** está dos veces: uno manda spam y el otro vende y decide su precio. Los dos son Hermes Agent de verdad, con un modelo gratuito de Nous Portal.
 
 El flujo corre en LangGraph, y la pregunta es una pausa real del grafo. El código, no el modelo, comprueba que cada link y cada precio salieron del buscador, y decide qué tiendas conoce.
 
-**Qué es inventado:** las dos tiendas por las que hablan los Hermes, OfertaMax y Bazar Demo. El descuento de Bazar Demo es una demostración: parte del precio real más bajo y puede bajar hasta un 15 %. Los productos, precios y links son reales, tal como los mostró el buscador.
+**Qué es inventado:** las dos tiendas por las que hablan los Hermes, OfertaMax y Hogarela. El descuento de Hogarela es una demostración: parte del precio real más bajo y puede bajar hasta un 15 %. Los productos, precios y links son reales, tal como los mostró el buscador.
 
 **Al construirlo:** el proyecto se hizo con Claude Code: 173 pruebas, una de punta a punta en el navegador y búsquedas reales antes de cada grabación.
 

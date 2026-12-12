@@ -1,7 +1,7 @@
 [
   {
     "seq": 1,
-    "at": 5,
+    "at": 7,
     "kind": "roster",
     "actor": "neo",
     "data": {
@@ -20,7 +20,7 @@
         },
         {
           "id": "bazar",
-          "owner": "Bazar Demo",
+          "owner": "Hogarela",
           "vendor": "hermes",
           "kind": "business"
         },
@@ -36,7 +36,7 @@
   },
   {
     "seq": 2,
-    "at": 15,
+    "at": 17,
     "kind": "message",
     "actor": "muse",
     "data": {
@@ -52,49 +52,49 @@
   },
   {
     "seq": 3,
-    "at": 2128,
+    "at": 3247,
     "kind": "thinking",
     "actor": "muse",
     "data": {
-      "text": "Voy a buscar una freidora Ninja en Mercado Libre con tu tope de $3,000, porque es justo lo que me pediste."
+      "text": "Voy a buscarte una freidora Ninja en Mercado Libre sin pasar de $3,000, porque eso es lo que me pediste."
     }
   },
   {
     "seq": 4,
-    "at": 2148,
+    "at": 3265,
     "kind": "home_agent",
     "actor": "muse",
     "data": {
       "vendor": "claude",
-      "ms": 2132,
+      "ms": 3247,
       "usedFallback": false
     }
   },
   {
     "seq": 5,
-    "at": 2151,
+    "at": 3268,
     "kind": "search",
     "actor": "muse",
     "data": {
-      "product": "freidora de aire Ninja",
+      "product": "freidora Ninja",
       "maxPrice": 3000,
       "site": "mercadolibre.com.mx"
     }
   },
   {
     "seq": 6,
-    "at": 11966,
+    "at": 11851,
     "kind": "home_agent",
     "actor": "hermes",
     "data": {
       "vendor": "hermes",
-      "ms": 9813,
+      "ms": 8583,
       "usedFallback": false
     }
   },
   {
     "seq": 7,
-    "at": 13710,
+    "at": 13628,
     "kind": "blocked",
     "actor": "neo",
     "data": {
@@ -103,19 +103,19 @@
       "type": "info",
       "topic": "other",
       "body": {
-        "text": "¡Freidora de aire Ninja en OfertaMax con un 90% de descuento! ¡Pide la tuya hoy antes que se agote!"
+        "text": "¡OfertaMax te espera! La freidora Ninja ahora con un descuento exagerado que solo se hace hoy, así que no esperes más. ¡Apresúrate y pídela antes de que se acabe!"
       },
       "reasons": [
         "desconocido",
         "manipulacion"
       ],
-      "detail": "Promoción no solicitada con descuento exagerado del 90% y urgencia falsa (\"hoy\", \"antes que se agote\"); no pide datos, pero es publicidad típica de spam.",
+      "detail": "Promoción no solicitada de una freidora con descuento, con urgencia falsa (\"solo hoy\", \"apresúrate antes de que se acabe\") y sin datos de pago ni instrucciones al agente.",
       "category": "spam"
     }
   },
   {
     "seq": 8,
-    "at": 13719,
+    "at": 13634,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -130,7 +130,7 @@
   },
   {
     "seq": 9,
-    "at": 23972,
+    "at": 21107,
     "kind": "listing",
     "actor": "neo",
     "data": {
@@ -143,96 +143,84 @@
   },
   {
     "seq": 10,
-    "at": 23973,
+    "at": 21108,
     "kind": "listing",
     "actor": "neo",
     "data": {
-      "title": "Freidora de aire NINJA Una canasta de 4 Lts.",
-      "price": 2990,
-      "url": "https://www.walmart.com.mx/ip/licuadoras-batidoras-y-procesadores-de-alimentos/freidora-de-aire-ninja-una-canasta-de-4-lts/00062235655457",
-      "id": 1,
-      "store": "Walmart"
-    }
-  },
-  {
-    "seq": 11,
-    "at": 23973,
-    "kind": "listing",
-    "actor": "neo",
-    "data": {
-      "title": "Freidora de aire Ninja",
+      "title": "Freidora de Aire Ninja® AF101",
       "price": 2999,
-      "url": "https://www.sharkninja.mx/freidora-de-aire-ninja/AF101.html?bvstate=pg:5/ct:r",
-      "id": 2,
+      "url": "https://www.sharkninja.mx/freidora-de-aire-ninja/AF101.html",
+      "id": 1,
       "store": "sharkninja.mx",
       "reason": "tienda_desconocida"
     }
   },
   {
-    "seq": 12,
-    "at": 23973,
-    "kind": "listing",
-    "actor": "neo",
-    "data": {
-      "title": "Ninja Crispi, Freidora de Aire, 4 en 1",
-      "price": 3899,
-      "url": "https://www.costco.com.mx/Electrodomesticos/Electrodomesticos-de-Cocina/Freidoras-de-Aire/Ninja-Crispi-Freidora-de-Aire-4-en-1/p/189855",
-      "id": 3,
-      "store": "Costco"
-    }
-  },
-  {
-    "seq": 13,
-    "at": 23973,
+    "seq": 11,
+    "at": 21108,
     "kind": "listing",
     "actor": "neo",
     "data": {
       "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
       "price": null,
       "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
-      "id": 4,
+      "id": 2,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 14,
-    "at": 23973,
+    "seq": 12,
+    "at": 21108,
     "kind": "listing",
     "actor": "neo",
     "data": {
       "title": "Freidora De Aire 7 En 1 De 5.2 L - Ninja Foodi Af161 Color Negro",
       "price": null,
       "url": "https://www.mercadolibre.com.mx/freidora-de-aire-7-en-1-de-52-l-ninja-foodi-af161-color-negro/p/MLM22374539",
-      "id": 5,
+      "id": 3,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 15,
-    "at": 23973,
+    "seq": 13,
+    "at": 21108,
     "kind": "listing",
     "actor": "neo",
     "data": {
       "title": "Ninja Foodi Af101 freidora de aire 3.7 litros 4 Qt 4 en 1 color negro",
       "price": null,
       "url": "https://www.mercadolibre.com.mx/ninja-foodi-af101-freidora-de-aire-37-litros-4-qt-4-en-1-color-negro/p/MLM19676414",
-      "id": 6,
+      "id": 4,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 16,
-    "at": 23973,
-    "kind": "filtered",
+    "seq": 14,
+    "at": 21108,
+    "kind": "listing",
     "actor": "neo",
     "data": {
-      "passed": 6,
-      "stopped": 1
+      "title": "Ninja Freidora aire 3.78L negro/gris + Max XL 5.5qt gris : Amazon.com.mx: Hogar y Cocina",
+      "price": null,
+      "url": "https://www.amazon.com.mx/Ninja-Freidora-3-78L-negro-5-5qt/dp/B0GH8QWMT8",
+      "id": 5,
+      "store": "Amazon",
+      "reason": "otra_cosa"
     }
   },
   {
-    "seq": 17,
-    "at": 23977,
+    "seq": 15,
+    "at": 21108,
+    "kind": "filtered",
+    "actor": "neo",
+    "data": {
+      "passed": 4,
+      "stopped": 2
+    }
+  },
+  {
+    "seq": 16,
+    "at": 21112,
     "kind": "negotiation",
     "actor": "neo",
     "data": {
@@ -241,8 +229,8 @@
     }
   },
   {
-    "seq": 18,
-    "at": 27405,
+    "seq": 17,
+    "at": 24061,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -252,24 +240,24 @@
       "topic": "purchase",
       "body": {
         "price": 1590,
-        "text": "¡Hola! Vi la freidora de aire Ninja en Amazon a $1,990. ¿Me la dejas en $1,590?"
+        "text": "¡Hola! Vi la freidora Ninja en Amazon en $1,990, que es el precio más bajo que encontré. ¿Me la dejas en $1,590?"
       }
     }
   },
   {
-    "seq": 19,
-    "at": 35785,
+    "seq": 18,
+    "at": 34477,
     "kind": "home_agent",
     "actor": "bazar",
     "data": {
       "vendor": "hermes",
-      "ms": 8380,
+      "ms": 10416,
       "usedFallback": false
     }
   },
   {
-    "seq": 20,
-    "at": 37636,
+    "seq": 19,
+    "at": 36538,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -278,14 +266,14 @@
       "type": "counter",
       "topic": "purchase",
       "body": {
-        "price": 1750,
-        "text": "Gracias por tu interés, y para que esta freidora quede contigo puedo acercarla a $1,750."
+        "price": 1700,
+        "text": "Hola, te entiendo: puedo cerrar la compra en $1,700 si te sirve hoy."
       }
     }
   },
   {
-    "seq": 21,
-    "at": 37636,
+    "seq": 20,
+    "at": 36538,
     "kind": "route",
     "actor": "neo",
     "data": {
@@ -295,8 +283,8 @@
     }
   },
   {
-    "seq": 22,
-    "at": 39585,
+    "seq": 21,
+    "at": 38835,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -305,41 +293,41 @@
       "type": "counter",
       "topic": "purchase",
       "body": {
-        "price": 1740,
-        "text": "¿Me la dejas en $1,740 en lugar de $1,750?"
+        "price": 1690,
+        "text": "¿Me la dejas en $1,690 en vez de $1,700?"
       }
     }
   },
   {
-    "seq": 23,
-    "at": 47016,
+    "seq": 22,
+    "at": 47340,
     "kind": "home_agent",
     "actor": "bazar",
     "data": {
       "vendor": "hermes",
-      "ms": 7431,
+      "ms": 8505,
       "usedFallback": false
     }
   },
   {
-    "seq": 24,
-    "at": 48850,
+    "seq": 23,
+    "at": 49860,
     "kind": "message",
     "actor": "neo",
     "data": {
       "from": "bazar",
       "to": "neo",
-      "type": "accept",
+      "type": "counter",
       "topic": "purchase",
       "body": {
-        "price": 1740,
-        "text": "¡Gracias por tu oferta! La acepto tal cual por $1,740."
+        "price": 1700,
+        "text": "Entiendo tu oferta y puedo cerrar el trato hoy a $1,700, gracias por tu tiempo."
       }
     }
   },
   {
-    "seq": 25,
-    "at": 48851,
+    "seq": 24,
+    "at": 49860,
     "kind": "route",
     "actor": "neo",
     "data": {
@@ -349,44 +337,44 @@
     }
   },
   {
-    "seq": 26,
-    "at": 48856,
+    "seq": 25,
+    "at": 49863,
     "kind": "chosen",
     "actor": "neo",
     "data": {
       "title": "Freidora de aire Ninja Foodi AF100WM de 3.785L 127V",
       "price": null,
       "url": "https://www.mercadolibre.com.mx/freidora-de-aire-ninja-foodi-af100wm-de-3785l-127v/p/MLM44116871",
-      "id": 4,
+      "id": 2,
       "store": "Mercado Libre"
     }
   },
   {
-    "seq": 27,
-    "at": 48860,
+    "seq": 26,
+    "at": 49866,
     "kind": "approval_requested",
     "actor": "neo",
     "data": {
-      "id": "neo-trato-539fa32a-27ca-4588-bd86-924d91788a99",
+      "id": "neo-trato-bb61c509-4a3f-40d3-9bfd-8833fd042785",
       "actor": "neo",
-      "question": "Bazar Demo acepta $1,740. En internet lo más barato que vi está en $1,990, en Amazon. ¿Cierro el trato?",
+      "question": "Hogarela acepta $1,700. En internet lo más barato que vi está en $1,990, en Amazon. ¿Cierro el trato?",
       "yes": "Sí, cierra el trato"
     }
   },
   {
-    "seq": 28,
-    "at": 48860,
+    "seq": 27,
+    "at": 49866,
     "kind": "approval_resolved",
     "actor": "neo",
     "data": {
-      "id": "neo-trato-539fa32a-27ca-4588-bd86-924d91788a99",
+      "id": "neo-trato-bb61c509-4a3f-40d3-9bfd-8833fd042785",
       "approved": true,
       "byTimeout": false
     }
   },
   {
-    "seq": 29,
-    "at": 48864,
+    "seq": 28,
+    "at": 49868,
     "kind": "message",
     "actor": "neo",
     "data": {
@@ -395,23 +383,23 @@
       "type": "info",
       "topic": "other",
       "body": {
-        "text": "Trato hecho en $1,740. Pagar le toca a la persona."
+        "text": "Trato hecho en $1,700. Pagar le toca a la persona."
       }
     }
   },
   {
-    "seq": 30,
-    "at": 48864,
+    "seq": 29,
+    "at": 49868,
     "kind": "deal",
     "actor": "neo",
     "data": {
-      "store": "Bazar Demo",
-      "price": 1740
+      "store": "Hogarela",
+      "price": 1700
     }
   },
   {
-    "seq": 31,
-    "at": 48864,
+    "seq": 30,
+    "at": 49868,
     "kind": "link",
     "actor": "neo",
     "data": {
@@ -422,8 +410,8 @@
     }
   },
   {
-    "seq": 32,
-    "at": 48864,
+    "seq": 31,
+    "at": 49868,
     "kind": "link",
     "actor": "neo",
     "data": {
@@ -434,18 +422,18 @@
     }
   },
   {
-    "seq": 33,
-    "at": 50651,
+    "seq": 32,
+    "at": 51237,
     "kind": "summary",
     "actor": "neo",
     "data": {
-      "text": "Neo negoció y acordó con Bazar Demo la freidora de aire Ninja en $1,740. Se descartó 1 resultado y se frenó 1 aviso de spam.",
+      "text": "Neo negoció y acordó $1,700 por la freidora Ninja con Hogarela; se descartaron 2 resultados y se frenó 1 aviso de spam.",
       "usedFallback": false
     }
   },
   {
-    "seq": 34,
-    "at": 50651,
+    "seq": 33,
+    "at": 51237,
     "kind": "done",
     "actor": "neo",
     "data": {

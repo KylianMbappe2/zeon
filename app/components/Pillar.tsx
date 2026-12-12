@@ -6,8 +6,8 @@ import type { ListingView, TimelineItem, ViewState } from "@/src/view/view-state
 import { AppIcon } from "./icons";
 
 /** One agent beside Neo, or several of the same app: its icon, who it is, and what it brought or tried to send. */
-export function Pillar({ vendor, name, role, simulated, count = 1, asleep = false, label, Icon, empty, children }: {
-  vendor: Vendor; name: string; role: string; simulated: boolean; count?: number; asleep?: boolean;
+export function Pillar({ vendor, name, role, count = 1, asleep = false, label, Icon, empty, children }: {
+  vendor: Vendor; name: string; role: string; count?: number; asleep?: boolean;
   label: string; Icon: LucideIcon; empty: string; children: ReactNode[];
 }) {
   return (
@@ -28,10 +28,7 @@ export function Pillar({ vendor, name, role, simulated, count = 1, asleep = fals
           ))}
         </div>
         <h2 className="mt-2.5 text-[17px] leading-tight font-semibold">{name}</h2>
-        <p className="mt-0.5 text-[13px] text-ink-3">
-          {role}
-          {simulated && " · simulado"}
-        </p>
+        <p className="mt-0.5 text-[13px] text-ink-3">{role}</p>
       </div>
       <div className="mt-4 px-1 text-[13px]">
         <h3 className="flex items-center gap-1.5 font-semibold text-ink-2">

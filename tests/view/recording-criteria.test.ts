@@ -6,13 +6,13 @@ let seq = 0;
 const ev = (kind: EventKind, data: Record<string, unknown> = {}): BusEvent => ({ seq: ++seq, at: seq, kind, actor: "neo", data });
 const listing = (extra = {}) => ev("listing", { title: "Perfume", store: "Sears", price: 650, url: "https://www.sears.com.mx/p", ...extra });
 const good = (): BusEvent[] => [
-  ev("roster", { agents: [{ id: "hermes", owner: "OfertaMax", vendor: "hermes" }, { id: "bazar", owner: "Bazar Demo", vendor: "hermes" }] }),
+  ev("roster", { agents: [{ id: "hermes", owner: "OfertaMax", vendor: "hermes" }, { id: "bazar", owner: "Hogarela", vendor: "hermes" }] }),
   ev("blocked", { from: "hermes", to: "neo", reasons: ["desconocido", "manipulacion"], category: "spam" }),
   listing(), listing(), listing({ reason: "otra_cosa" }),
   ev("approval_requested", { id: "a1", question: "¿Te paso el link?" }),
-  ev("deal", { store: "Bazar Demo", price: 1400 }),
+  ev("deal", { store: "Hogarela", price: 1400 }),
   ev("link", { title: "Perfume", store: "Sears", price: 1650, url: "https://www.sears.com.mx/p" }),
-  ev("summary", { text: "Acordé $1,400 con Bazar Demo." }),
+  ev("summary", { text: "Acordé $1,400 con Hogarela." }),
   ev("done"),
 ];
 const without = (kind: EventKind) => (e: BusEvent[]) => e.filter((x) => x.kind !== kind);
