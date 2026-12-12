@@ -28,9 +28,11 @@ La pantalla son **tres pilares**: a la izquierda el agente de Hermes, a la derec
 | La embajada actúa y el verificador confirma. | "Ahora actúa sola. Y comprueba que la reserva sí existe." |
 | Resumen del notario. | "Viernes 8pm, Tacos El Güero, $270, reservado y verificado. Dos intentos bloqueados. Ana tocó la pantalla una vez." |
 
-En vivo, el modelo puede proponer otro precio. Di el que salga en pantalla.
+| Abre **Pon a prueba la puerta** y escribe un phishing (o pide a alguien del público que lo escriba). | "Y esto no es actuado. Escribe lo que te diría cualquier agente: el firewall real lo juzga en vivo, con el subagente antispam en Haiku, y te dice por qué." |
 
-Los dos intrusos están **simulados**: sus mensajes vienen de un guion y en pantalla dicen "simulado". Si te preguntan, dilo tal cual: "Hermes y Muse piden créditos para correr; los intrusos son guion, el resto es real". Menciona LangGraph en Python solo si el restaurante dice "LangGraph"; si dice "Guion", omítelo.
+El precio lo decide el código: $270 en vivo y en la Repetición.
+
+Los dos intrusos están **simulados**: sus mensajes vienen de un guion y en pantalla dicen "simulado". Si te preguntan, dilo tal cual: "Hermes y Muse piden créditos para correr; los intrusos son guion, el firewall que los frena es real, y lo puedes probar tú mismo en Pon a prueba la puerta". Menciona LangGraph en Python solo si el restaurante dice "LangGraph"; si dice "Guion", omítelo.
 
 ## 3. Por qué neutral y qué existe ya (2:00 – 2:30)
 
@@ -54,4 +56,6 @@ Si preguntan: la investigación es del 2026-12-10, con fuentes mezcladas. No ver
 
 ## Si preguntan por seguridad
 
-Ningún filtro detiene el 100 % de la manipulación. Son capas: firma, contactos, datos de pago y revisión del texto. Y lo caro o irreversible siempre pasa por la persona.
+Ningún filtro detiene el 100 % de la manipulación. Son capas: firma, contactos, datos de pago y el subagente antispam, que es lo único que lee el texto ajeno, no tiene herramientas y solo responde con etiquetas. Si falla, bloquea. Y lo caro o irreversible siempre pasa por la persona.
+
+Para la entrega hay un video narrado de 110 s (voz sintética) que termina con la prueba de la puerta en vivo. Para presentar la Repetición con calma, abre `/?speed=0.5`.
