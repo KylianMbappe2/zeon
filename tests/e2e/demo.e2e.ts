@@ -7,7 +7,7 @@ import { reduceEvents } from "../../src/view/view-state";
 const agreed = reduceEvents(JSON.parse(readFileSync("recordings/demo.json", "utf8")) as BusEvent[]).negotiation.agreed;
 
 // E2E-01: the recorded run plays back offline with every beat of the demo on screen.
-test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { timeout: 120_000 }, async ({ app, screen }) => {
+test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { timeout: 120_000 }, async ({ app, screen, browser }) => {
   await app.open("/");
   // before starting, Hermes and Muse already stand beside the embassy, marked as simulated
   const hermes = screen.getByRole("region", "Agente de Hermes");
@@ -48,4 +48,6 @@ test("E2E-01 repetición: tres pilares, bloqueos, aprobación y bitácora", { ti
   const box = (await table.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(720); // default web viewport height (1280x720)
+  // the long conversation scrolls inside the chat; the page itself never grows past the screen into blank space
+  expect(await browser.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720);
 });
